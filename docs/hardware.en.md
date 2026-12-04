@@ -11,11 +11,11 @@ Debian-sheng provides the board integration reference. This table reflects the c
 | Firmware | Pinned Sheng firmware with early firmware in initramfs | Driver loading logs |
 | Root expansion | OpenRC local startup service | Compare partition and filesystem sizes |
 | Network | NetworkManager and dynamic DNS setup | Wi-Fi driver, authentication and reconnection |
-| Audio | ALSA UCM and audio services pending | Speakers, microphones and headphones |
+| Audio | Debian ALSA UCM installed; desktop audio services pending | Speakers, microphones and headphones |
 | Touch and pen | THP userspace service pending | Multitouch, pressure, 120 Hz and pairing |
-| Keyboard | MCU firmware included; QTEE authentication pending | Input, authentication and backlight |
+| Keyboard | MCU firmware, QTEE and devauth OpenRC services integrated; build and device testing pending | Input, authentication and backlight |
 | Rotation | SSC, FastRPC and IIO userspace services pending | Four orientations and touch coordinates |
-| Fast charging | MiPPS authentication service pending | Negotiation and desktop notifications |
+| Fast charging | MiPPS authentication, udev triggers and OpenRC service integrated; device testing pending | Negotiation and desktop notifications |
 | Fingerprint | fprintd and FPC backend pending | Enrollment and verification |
 | Desktop | TTY only at present | Desktop packages, greeter, Chinese fonts and input |
 | USB maintenance | Serial service pending | Host connection after normal boot |
