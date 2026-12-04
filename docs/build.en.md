@@ -18,7 +18,7 @@ Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contain
 
 An ARM64 GitHub runner builds the board kernel natively. The root filesystem starts from a pinned OpenRC stage3. Portage prefers compatible binary packages and compiles from source when needed. Image creation, checks and upload all run in CI.
 
-The kernel and ccache use an Actions cache keyed by architecture and source configuration hashes. Userspace package and stage3 download caching are pending. The job timeout is 350 minutes.
+The kernel and ccache use an Actions cache keyed by architecture and source configuration hashes. Stage3 and firmware downloads are reused after content-hash verification. Portage distfiles, binpkgs and ccache are shared between layouts. Each run saves an incremental userspace cache, including completed work from failed jobs. The job timeout is 350 minutes.
 
 | Configuration | File |
 | --- | --- |

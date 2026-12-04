@@ -18,7 +18,7 @@
 
 GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 OpenRC stage3 展开，通过 Portage 优先使用兼容二进制包，未命中时源码构建。根镜像生成、检查和压缩上传均在 CI 执行。
 
-内核与 ccache 共用按架构和源码配置哈希区分的 Actions 缓存。用户态包和 stage3 下载缓存尚未接入。当前任务最长运行 350 分钟。
+内核与 ccache 共用按架构和源码配置哈希区分的 Actions 缓存。stage3、固件下载按内容哈希校验后复用；Portage 的 distfiles、binpkgs 和 ccache 在单双系统之间共享。用户态缓存每轮增量保存，失败任务也会尝试保存已完成的缓存。当前任务最长运行 350 分钟。
 
 | 配置 | 文件 |
 | --- | --- |

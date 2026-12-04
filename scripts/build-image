@@ -37,9 +37,11 @@ if [[ -n ${SHENG_PORTAGE_CACHE:-} ]]; then
 fi
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
-printf '\nFEATURES="getbinpkg buildpkg ccache"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
+printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
 target emerge-webrsync
-target emerge --getbinpkg --noreplace dev-util/ccache sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
+target emerge --getbinpkg --noreplace dev-util/ccache
+printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
+target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
 cp -a "$payload/usr" "$root/"
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 mkdir -p "$root/usr/lib/modules"
