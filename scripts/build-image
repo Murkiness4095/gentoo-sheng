@@ -6,7 +6,7 @@ source "$project/scripts/image-sources"
 output=$(realpath -m "$1")
 partlabel=$2
 profile=${3:-tty}
-case "$profile" in tty|kde|gnome|niri|umbriel|binhost) ;; *) exit 1 ;; esac
+case "$profile" in tty|kde|gnome|niri|umbriel|binhost|check) ;; *) exit 1 ;; esac
 [[ $partlabel == linux || $partlabel == userdata ]]
 username=${SHENG_USERNAME:-sheng}
 [[ $username =~ ^[a-z][a-z0-9_-]{0,30}$ && $username != root ]]
@@ -15,7 +15,7 @@ password=${SHENG_IMAGE_PASSWORD:-sheng}
 work=$(mktemp -d)
 root=$work/root
 cleanup() {
-    for dir in var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
+    for dir in run/sheng-ci-binhost var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
         if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
     done
     rm -rf "$work"
@@ -41,8 +41,40 @@ target() { chroot "$root" "$@"; }
 printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j%s"\n' "$(nproc)" >> "$root/etc/portage/make.conf"
 target emerge-webrsync
 "$project/scripts/install-overlay" "$root"
+if [[ $profile != binhost && $profile != check ]]; then
+    target /var/db/repos/sheng/scripts/install-binhost
+fi
+if [[ -n ${SHENG_LOCAL_BINHOST:-} ]]; then
+    install -d "$root/run/sheng-ci-binhost"
+    mount --bind "$SHENG_LOCAL_BINHOST" "$root/run/sheng-ci-binhost"
+    cat > "$root/etc/portage/binrepos.conf/sheng-ci.conf" <<'REPO'
+[gentoo-sheng-ci]
+priority = 2000
+sync-uri = file:///run/sheng-ci-binhost
+location = /run/sheng-ci-binpkgs
+verify-signature = true
+REPO
+fi
 base_packages=(sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
-if [[ $profile != binhost ]]; then target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"; fi
+if [[ $profile == check ]]; then
+    failed=0
+    echo '::group::TTY and board kernel'
+    target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}" sys-kernel/linux-sheng::gentoo-sheng || failed=1
+    echo '::endgroup::'
+    for desktop in kde gnome niri umbriel; do
+        printf '::group::%s dependencies\n' "$desktop"
+        if ! "$project/scripts/install-desktop" "$root" "$desktop" --pretend; then
+            printf '::error::%s dependency resolution failed\n' "$desktop"
+            failed=1
+        fi
+        echo '::endgroup::'
+    done
+    exit "$failed"
+fi
+if [[ $profile != binhost ]]; then
+    "$project/scripts/install-desktop" "$root" "$profile" --pretend
+    target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"
+fi
 target emerge --pretend --getbinpkg --noreplace sys-kernel/linux-sheng::gentoo-sheng
 target emerge --getbinpkg --noreplace dev-util/ccache
 printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
@@ -57,7 +89,9 @@ if [[ $profile == binhost ]]; then
     "$project/scripts/export-binhost" "$root" "$output" "${SHENG_BINHOST_KEY_FILE:?}"
     exit
 fi
-target /var/db/repos/sheng/scripts/install-binhost
+if [[ -n ${SHENG_LOCAL_BINHOST:-} ]]; then
+    unlink "$root/etc/portage/binrepos.conf/sheng-ci.conf"
+fi
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
 target useradd -m -G wheel -s /bin/bash "$username"
@@ -88,7 +122,7 @@ target rc-update add local default
 rm -f "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 
-for dir in var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
+for dir in run/sheng-ci-binhost var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
     if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
 done
 grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"

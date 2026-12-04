@@ -14,6 +14,8 @@ The current profile is OpenRC + glibc with a TTY. The initial password is `sheng
 
 Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contains `uboot-<partition>.img`, `rootfs-<partition>-openrc-tty.img` and `SHA256SUMS`.
 
+Enable **Check dependencies for all profiles without building images** when dispatching the dual-boot workflow to resolve TTY, KDE, GNOME, Niri and Umbriel on one ARM64 stage3 and Portage snapshot. Each full image also resolves its selected desktop before compiling packages.
+
 ## Build method
 
 An ARM64 GitHub runner builds the board kernel natively. The root filesystem starts from a pinned OpenRC stage3. Portage prefers compatible binary packages and compiles from source when needed. Image creation, checks and upload all run in CI.
@@ -26,7 +28,7 @@ An ARM64 GitHub runner builds the board kernel natively. The root filesystem sta
 | Root filesystem builder | [build-image](../scripts/build-image) |
 | Actions workflow | [build.yml](../.github/workflows/build.yml) |
 
-The image workflow uploads image artifacts. The [binhost workflow](../.github/workflows/binhost.yml) builds and signs the ARM64 kernel package and publishes it with its Portage index to GitHub Pages.
+The image workflow uploads image artifacts. The [dual-boot main-branch workflow](../.github/workflows/build-dual.yml) builds and signs the ARM64 kernel package before assembling the image. After the image succeeds, it publishes the package and index to GitHub Pages and verifies the live index.
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 

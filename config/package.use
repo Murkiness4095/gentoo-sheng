@@ -5,3 +5,5 @@ net-libs/libqmi introspection
 gnome-base/gdm elogind -systemd
 kde-frameworks/kwindowsystem wayland
 dev-qt/qtbase wayland opengl
+sys-apps/accountsservice elogind -systemd
+dev-qt/qttools opengl

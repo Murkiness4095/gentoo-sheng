@@ -5,3 +5,4 @@ gui-libs/greetd ~arm64
 # Device packages use the overlay arm64 keywords.
 */*::gentoo-sheng ~arm64
 media-libs/nanosvg ~arm64
+dev-cpp/tomlplusplus ~arm64

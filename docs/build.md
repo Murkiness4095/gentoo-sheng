@@ -14,6 +14,8 @@
 
 完成后下载 `gentoo-sheng-<分区>-openrc-tty`，包内包含 `uboot-<分区>.img`、`rootfs-<分区>-openrc-tty.img` 和 `SHA256SUMS`。
 
+手动运行双系统工作流时，可启用 **Check dependencies for all profiles without building images**。它在同一 ARM64 stage3 和 Portage 快照中检查 TTY、KDE、GNOME、Niri、Umbriel，汇总依赖失败后退出。完整镜像也会在编译前检查所选桌面的依赖。
+
 ## 构建方式
 
 GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 OpenRC stage3 展开，通过 Portage 优先使用兼容二进制包，未命中时源码构建。根镜像生成、检查和压缩上传均在 CI 执行。
@@ -26,7 +28,7 @@ GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 O
 | 根文件系统构建 | [build-image](../scripts/build-image) |
 | Actions 工作流 | [build.yml](../.github/workflows/build.yml) |
 
-镜像工作流上传镜像产物。[二进制源工作流](../.github/workflows/binhost.yml) 构建和签名 ARM64 内核包，将 Portage 索引和软件包发布到 GitHub Pages。
+镜像工作流上传镜像产物。[双系统主分支工作流](../.github/workflows/build-dual.yml) 先构建签名的 ARM64 内核包，再用它生成镜像。镜像成功后，将 Portage 索引和软件包发布到 GitHub Pages 并核对线上索引。
 
 主分支 push 和 PR 自动检查双系统镜像。单系统通过手动入口构建。两个入口共享相同的内核与编译缓存，按目标分区分别输出完整镜像包。
 

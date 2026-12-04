@@ -14,13 +14,75 @@ on:
       password:
         type: string
         required: true
+      check_dependencies:
+        type: boolean
+        default: false
+      publish_repository:
+        type: boolean
+        default: false
+    secrets:
+      SHENG_BINHOST_SIGNING_KEY:
+        required: false
 permissions:
   contents: read
 concurrency:
   group: gentoo-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
   cancel-in-progress: false
 jobs:
+  dependencies:
+    if: inputs.check_dependencies
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      SHENG_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads
+      SHENG_PORTAGE_CACHE: ${{ github.workspace }}/.cache/portage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/downloads
+          key: gentoo-stage3-${{ runner.arch }}-${{ hashFiles('scripts/image-sources') }}
+      - name: Resolve all profiles
+        run: |
+          sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE \
+            scripts/build-image "$RUNNER_TEMP/dependency-check" linux check
+  packages:
+    if: ${{ !inputs.check_dependencies && inputs.publish_repository && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      SHENG_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads
+      SHENG_PORTAGE_CACHE: ${{ github.workspace }}/.cache/portage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-binhost-${{ github.run_id }}
+          restore-keys: |
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-
+      - name: Build and sign the Portage packages
+        env:
+          SHENG_BINHOST_SIGNING_KEY: ${{ secrets.SHENG_BINHOST_SIGNING_KEY }}
+        run: |
+          test -n "$SHENG_BINHOST_SIGNING_KEY"
+          SHENG_BINHOST_KEY_FILE=$(mktemp "$RUNNER_TEMP/sheng-signing-key.XXXXXX")
+          trap 'unlink "$SHENG_BINHOST_KEY_FILE"' EXIT
+          printf '%s\n' "$SHENG_BINHOST_SIGNING_KEY" > "$SHENG_BINHOST_KEY_FILE"
+          unset SHENG_BINHOST_SIGNING_KEY
+          export SHENG_BINHOST_KEY_FILE
+          sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_BINHOST_KEY_FILE \
+            scripts/build-image "$PWD/public" linux binhost
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheng-portage-repository
+          path: public/
+          compression-level: 0
+          if-no-files-found: error
   image:
+    needs: packages
+    if: ${{ !cancelled() && !inputs.check_dependencies && (needs.packages.result == 'success' || needs.packages.result == 'skipped') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 350
     env:
@@ -69,14 +131,24 @@ jobs:
         run: |
           mkdir -p dist
           cp "uboot-cache/uboot-$PARTLABEL.img" dist/
+      - uses: actions/download-artifact@v4
+        if: needs.packages.result == 'success'
+        with:
+          name: sheng-portage-repository
+          path: local-binhost
       - name: Build OpenRC root filesystem
         env:
           SHENG_USERNAME: ${{ inputs.username || 'sheng' }}
           SHENG_IMAGE_PASSWORD: ${{ inputs.password }}
-        run: sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
+        run: |
+          if [[ -s local-binhost/arm64-openrc/Packages ]]; then
+            export SHENG_LOCAL_BINHOST="$PWD/local-binhost/arm64-openrc"
+          fi
+          sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST \
+            scripts/build-image "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
       - name: Write checksums
         working-directory: dist
-        run: sha256sum *.img > SHA256SUMS
+        run: sha256sum -- *.img > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: gentoo-sheng-${{ env.PARTLABEL }}-openrc-${{ inputs.profile }}

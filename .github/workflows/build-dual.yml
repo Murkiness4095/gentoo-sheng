@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      check_dependencies:
+        type: boolean
+        description: Check dependencies for all profiles without building images
+        default: false
       profile:
         type: choice
         description: Desktop profile
@@ -29,3 +33,57 @@ jobs:
       partlabel: linux
       username: ${{ inputs.username || 'sheng' }}
       password: ${{ inputs.password || 'sheng' }}
+      check_dependencies: ${{ inputs.check_dependencies || false }}
+      publish_repository: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    secrets:
+      SHENG_BINHOST_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_BINHOST_SIGNING_KEY || '' }}
+
+  publish-repository:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    concurrency: sheng-portage-pages
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sheng-portage-repository
+          path: site
+      - name: Verify repository files
+        run: |
+          test -s site/arm64-openrc/Packages
+          compgen -G 'site/arm64-openrc/sys-kernel/linux-sheng/*.gpkg.tar' >/dev/null
+      - uses: actions/upload-pages-artifact@v5
+        id: pages-artifact
+        with:
+          path: site
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.pages-artifact.outputs.artifact_id }}
+        run: |
+          test -n "$ARTIFACT_ID"
+          for _ in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              --jq ".artifacts[] | select(.id == $ARTIFACT_ID and .expired == false) | .id" | grep -Fxq "$ARTIFACT_ID"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Pages artifact metadata is still unavailable' >&2
+          exit 1
+      - uses: actions/deploy-pages@v5.0.1
+        id: deploy
+      - name: Verify the published Portage index
+        env:
+          PAGES_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 6 --retry-all-errors \
+            "${PAGES_URL%/}/arm64-openrc/Packages?build=$GITHUB_SHA" -o "$RUNNER_TEMP/published-Packages"
+          cmp site/arm64-openrc/Packages "$RUNNER_TEMP/published-Packages"
