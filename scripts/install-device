@@ -28,7 +28,7 @@ service() {
     install -Dm755 "$project/hardware/$name" "$stage/usr/libexec/$name"
     install -Dm755 "$project/hardware/init.d/$name" "$stage/etc/init.d/$name"
 }
-target emerge --getbinpkg --noreplace sys-devel/gcc dev-build/make dev-build/meson dev-build/ninja virtual/pkgconfig sys-devel/autoconf sys-devel/automake dev-build/libtool dev-libs/glib dev-libs/libyaml net-libs/libqmi net-libs/libmbim dev-libs/protobuf-c dev-libs/libgudev sys-auth/polkit dev-libs/libxml2 dev-libs/libgusb dev-libs/nss x11-libs/pixman dev-libs/libusb dev-util/patchelf sys-auth/fprintd dev-qt/qtbase dev-qt/qtsvg
+target emerge --getbinpkg --noreplace sys-devel/gcc dev-build/make dev-build/meson dev-build/ninja virtual/pkgconfig dev-build/autoconf dev-build/automake dev-build/libtool dev-libs/glib dev-libs/libyaml net-libs/libqmi net-libs/libmbim dev-libs/protobuf-c dev-libs/libgudev sys-auth/polkit dev-libs/libxml2 dev-libs/libgusb dev-libs/nss x11-libs/pixman dev-libs/libusb dev-util/patchelf sys-auth/fprintd dev-qt/qtbase dev-qt/qtsvg
 ucm=$root/build/sheng-audio/pkg/usr/share/alsa/ucm2
 install -Dm644 "$project/hardware/ucm/HiFi.conf" "$ucm/Xiaomi/sheng/HiFi.conf"
 install -Dm644 "$project/hardware/ucm/Xiaomi-Pad6SPro.conf" "$ucm/Xiaomi/sheng/Xiaomi-Pad6SPro.conf"
