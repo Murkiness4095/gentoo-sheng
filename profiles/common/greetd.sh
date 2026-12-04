@@ -25,5 +25,6 @@ vt = 7
 command = "/usr/bin/noctalia-greeter-session -- --session sheng-$profile"
 user = "_greeter"
 GREETD
+    install -Dm755 "$project/hardware/init.d/greetd" "$root/etc/init.d/greetd"
     target rc-update add greetd default
 }

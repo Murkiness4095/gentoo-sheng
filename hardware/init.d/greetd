@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+
+description="greetd login manager"
+command="/usr/bin/greetd"
+command_background=true
+pidfile="/run/greetd.pid"
+
+command_args="--config /etc/greetd/config.toml"
+
+depend() {
+    need localmount dbus elogind
+}
