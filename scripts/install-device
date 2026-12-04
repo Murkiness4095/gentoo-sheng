@@ -175,7 +175,10 @@ package xiaomi-pen-status 0.2.3_1 'Xiaomi Focus Pen status and pairing utility' 
 
 unpack qbootctl https://codeload.github.com/linux-msm/qbootctl/tar.gz/refs/tags/0.2.2 \
     e66b361f86fac413f6a96974b4045a1fbc385f9eb6cee7fa8a26e0ca77c74a51
-in_source qbootctl meson setup build --prefix=/usr --buildtype=release
+mkdir -p "$root/build/qbootctl/scsi"
+curl -fsSL https://raw.githubusercontent.com/torvalds/linux/v6.12/include/uapi/scsi/scsi_bsg_ufs.h \
+    -o "$root/build/qbootctl/scsi/scsi_bsg_ufs.h"
+in_source qbootctl meson setup build --prefix=/usr --buildtype=release -Dc_args=-I/build/qbootctl
 in_source qbootctl meson compile -C build
 in_source qbootctl meson install -C build --no-rebuild --destdir /build/qbootctl/pkg
 install -Dm644 "$root/build/qbootctl/LICENSE" "$root/build/qbootctl/pkg/usr/share/licenses/qbootctl/LICENSE"
