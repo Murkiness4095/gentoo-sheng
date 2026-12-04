@@ -1,5 +1,5 @@
 #!/sbin/openrc-run
-description="sheng-qtee device authentication"
+description="sheng-qtee device service"
 command="/usr/libexec/sheng-qtee"
 command_background=true
 pidfile="/run/sheng-qtee.pid"

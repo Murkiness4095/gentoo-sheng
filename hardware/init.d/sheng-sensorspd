@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-sensorspd device service"
+command="/usr/libexec/sheng-sensorspd"
+command_background=true
+pidfile="/run/sheng-sensorspd.pid"
+output_log="/var/log/sheng-sensorspd.log"
+error_log="/var/log/sheng-sensorspd.log"
+depend() {
+    need localmount
+    after udev
+}

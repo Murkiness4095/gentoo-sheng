@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Select the pen-compatible 120 Hz internal panel mode after desktop startup."""
+import os
+import subprocess
+import time
+
+desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+if "kde" in desktop:
+    subprocess.run(
+        ["kscreen-doctor", "output.DSI-1.mode.3048x2032@120"],
+        check=True,
+    )
+elif "gnome" in desktop:
+    import dbus
+
+    for attempt in range(15):
+        try:
+            bus = dbus.SessionBus()
+            proxy = bus.get_object(
+                "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig"
+            )
+            display = dbus.Interface(proxy, "org.gnome.Mutter.DisplayConfig")
+            serial, monitors, logical, properties = display.GetCurrentState()
+            selected = {}
+            for spec, modes, monitor_properties in monitors:
+                current = next(mode[0] for mode in modes if mode[6].get("is-current"))
+                if spec[0] == "DSI-1":
+                    current = next(
+                        mode[0] for mode in modes
+                        if mode[1] == 3048 and mode[2] == 2032
+                        and abs(float(mode[3]) - 120) < 0.5
+                    )
+                selected[str(spec[0])] = current
+            layout = []
+            for x, y, scale, transform, primary, specs, logical_properties in logical:
+                outputs = [
+                    (spec[0], selected[str(spec[0])], dbus.Dictionary(signature="sv"))
+                    for spec in specs
+                ]
+                layout.append((x, y, scale, transform, primary, outputs))
+            display.ApplyMonitorsConfig(
+                serial, dbus.UInt32(2), layout, dbus.Dictionary(signature="sv")
+            )
+            break
+        except dbus.DBusException:
+            if attempt == 14:
+                raise
+            time.sleep(2)

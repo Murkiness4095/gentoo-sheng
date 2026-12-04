@@ -30,3 +30,5 @@ GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 O
 当前流程只上传镜像产物。Gentoo 设备包二进制仓库、发布签名及完整 Portage overlay 仍待接入。
 
 主分支 push 和 PR 自动检查双系统镜像。单系统通过手动入口构建。两个入口共享相同的内核与编译缓存，按目标分区分别输出完整镜像包。
+
+桌面构建入口已增加 tty、kde、gnome、niri、umbriel，手动构建默认选择 niri。新增桌面和设备适配正在 CI 验证。内屏启动参数与 Niri、Umbriel 默认请求 120 Hz，KDE/GNOME 启动后应用 120 Hz，实际显示模式仍需实机核对。

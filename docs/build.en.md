@@ -30,3 +30,5 @@ The kernel and ccache use an Actions cache keyed by architecture and source conf
 The current workflow uploads image artifacts. A device binary repository, publication signing and the complete Portage overlay are pending.
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
+
+Desktop inputs now include tty, kde, gnome, niri and umbriel, with niri selected by default for manual builds. New desktop and board integration is undergoing CI validation. Boot parameters and Niri/Umbriel request 120 Hz. KDE/GNOME apply 120 Hz after session startup; the actual mode still needs device verification.

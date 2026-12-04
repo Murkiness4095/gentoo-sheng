@@ -2,6 +2,11 @@ name: Build Gentoo Sheng (single boot)
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        type: choice
+        description: Desktop profile
+        options: [tty, kde, gnome, niri, umbriel]
+        default: niri
       username:
         type: string
         description: Login account
@@ -12,5 +17,6 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
+      profile: ${{ inputs.profile || 'tty' }}
       partlabel: userdata
       username: ${{ inputs.username || 'sheng' }}

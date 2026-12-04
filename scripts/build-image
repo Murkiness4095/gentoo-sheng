@@ -6,6 +6,8 @@ source "$project/scripts/image-sources"
 payload=$(realpath "$1")
 output=$(realpath -m "$2")
 partlabel=$3
+profile=${4:-tty}
+case "$profile" in tty|kde|gnome|niri|umbriel) ;; *) exit 1 ;; esac
 [[ $partlabel == linux || $partlabel == userdata ]]
 username=${SHENG_USERNAME:-sheng}
 [[ $username =~ ^[a-z][a-z0-9_-]{0,30}$ && $username != root ]]
@@ -39,9 +41,10 @@ cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
 printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
 target emerge-webrsync
+"$project/scripts/install-overlay" "$root"
 target emerge --getbinpkg --noreplace dev-util/ccache
 printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
-target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
+target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
 cp -a "$payload/usr" "$root/"
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 mkdir -p "$root/usr/lib/modules"
@@ -70,6 +73,7 @@ printf 'bootmenu_0=Gentoo Linux %s=setenv pxe_label_override current; run bootli
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
+"$project/scripts/install-desktop" "$root" "$profile"
 target useradd -m -G wheel -s /bin/bash "$username"
 printf '%s:%s\n' "$username" "$password" | target chpasswd -c SHA512
 unset password
@@ -86,9 +90,19 @@ target rc-update add local default
 rm -f "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 
-for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do umount -R "$root/$dir"; done
+for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
+    if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
+done
+grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"
+if [[ $profile == niri ]]; then
+    grep -F '3048x2032@120' "$root/home/$username/.config/niri/config.kdl"
+elif [[ $profile == umbriel ]]; then
+    grep -F '3048x2032@120' "$root/home/$username/.config/umbriel/config.toml"
+elif [[ $profile == kde || $profile == gnome ]]; then
+    test -x "$root/usr/libexec/sheng-display-mode"
+fi
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 512 * 1024 * 1024))" "$work/rootfs.ext4"
 mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed -L gentoo-sheng -m0 -d "$root" "$work/rootfs.ext4"
 e2fsck -fn "$work/rootfs.ext4"
-img2simg "$work/rootfs.ext4" "$output/rootfs-$partlabel-openrc-tty.img"
+img2simg "$work/rootfs.ext4" "$output/rootfs-$partlabel-openrc-$profile.img"

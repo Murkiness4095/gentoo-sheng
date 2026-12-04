@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-sensor-proxy device service"
+command="/usr/libexec/sheng-sensor-proxy"
+command_background=true
+pidfile="/run/sheng-sensor-proxy.pid"
+output_log="/var/log/sheng-sensor-proxy.log"
+error_log="/var/log/sheng-sensor-proxy.log"
+depend() {
+    need dbus sheng-sensorspd
+    after udev
+}

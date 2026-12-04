@@ -5,13 +5,16 @@ on:
       partlabel:
         type: string
         required: true
+      profile:
+        type: string
+        required: true
       username:
         type: string
         required: true
 permissions:
   contents: read
 concurrency:
-  group: gentoo-${{ github.ref }}-${{ inputs.partlabel }}
+  group: gentoo-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
   cancel-in-progress: false
 jobs:
   image:
@@ -59,13 +62,13 @@ jobs:
       - name: Build OpenRC root filesystem
         env:
           SHENG_USERNAME: ${{ inputs.username || 'sheng' }}
-        run: sudo --preserve-env=SHENG_USERNAME,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL"
+        run: sudo --preserve-env=SHENG_USERNAME,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
       - name: Write checksums
         working-directory: dist
         run: sha256sum *.img > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: gentoo-sheng-${{ env.PARTLABEL }}-openrc-tty
+          name: gentoo-sheng-${{ env.PARTLABEL }}-openrc-${{ inputs.profile }}
           path: dist/
           compression-level: 1
           if-no-files-found: error

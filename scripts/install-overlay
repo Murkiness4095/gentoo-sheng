@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+root=$1
+chroot "$root" emerge --getbinpkg --noreplace dev-vcs/git
+repository=$root/var/db/repos/sheng
+mkdir -p "${repository%/*}" "$root/etc/portage/repos.conf"
+git clone --no-local "$project" "$repository"
+git -C "$repository" remote set-url origin https://github.com/Murkiness4095/gentoo-sheng.git
+cat > "$root/etc/portage/repos.conf/sheng.conf" <<'REPO'
+[gentoo-sheng]
+location = /var/db/repos/sheng
+sync-type = git
+sync-uri = https://github.com/Murkiness4095/gentoo-sheng.git
+auto-sync = yes
+REPO
+mkdir -p "$root/etc/portage/package.accept_keywords" "$root/etc/portage/package.use"
+install -m644 "$project/config/package.use" "$root/etc/portage/package.use/sheng"
+printf '%s\n' '*/*::gentoo-sheng ~arm64' > "$root/etc/portage/package.accept_keywords/sheng"
+for ebuild in "$repository"/gui-apps/{luciole,noctalia-greeter}/*.ebuild "$repository"/gui-wm/umbriel/*.ebuild; do
+    chroot "$root" ebuild "${ebuild#"$root"}" manifest
+done

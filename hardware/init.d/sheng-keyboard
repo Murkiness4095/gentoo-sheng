@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-keyboard device service"
+command="/usr/libexec/sheng-keyboard"
+command_background=true
+pidfile="/run/sheng-keyboard.pid"
+output_log="/var/log/sheng-keyboard.log"
+error_log="/var/log/sheng-keyboard.log"
+depend() {
+    need sheng-sensorspd
+    after udev
+}

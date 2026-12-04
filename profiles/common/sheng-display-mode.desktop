@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Sheng 120 Hz display
+Exec=/usr/libexec/sheng-display-mode
+OnlyShowIn=GNOME;KDE;
+NoDisplay=true

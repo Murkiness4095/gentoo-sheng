@@ -1,0 +1,3 @@
+gui-wm/niri -systemd dbus screencast
+media-video/pipewire sound-server
+www-client/firefox l10n_zh-CN

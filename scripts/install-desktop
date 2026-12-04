@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+root=$1
+profile=$2
+target() { chroot "$root" "$@"; }
+skel=$root/etc/skel/.config
+install -Dm644 "$project/profiles/common/fcitx5-profile" "$skel/fcitx5/profile"
+install -d "$root/etc/firefox/policies"
+printf '%s\n' '{"policies":{"RequestedLocales":["zh-CN","en-US"]}}' > "$root/etc/firefox/policies/policies.json"
+printf '\nXMODIFIERS=@im=fcitx\nQT_IM_MODULES=wayland;fcitx\n' >> "$root/etc/environment"
+[[ $profile != tty ]] || exit 0
+install -Dm755 "$project/hardware/sheng-display-mode" "$root/usr/libexec/sheng-display-mode"
+install -Dm644 "$project/profiles/common/sheng-display-mode.desktop" "$root/etc/xdg/autostart/sheng-display-mode.desktop"
+target emerge --getbinpkg --noreplace dev-python/dbus-python sys-auth/elogind sys-power/upower sys-power/power-profiles-daemon media-video/pipewire media-video/wireplumber x11-themes/sound-theme-freedesktop
+install -Dm755 "$project/hardware/sheng-session-bus" "$root/usr/libexec/sheng-session-bus"
+install -Dm755 "$project/hardware/sheng-desktop-hardware" "$root/usr/libexec/sheng-desktop-hardware"
+install -Dm644 "$project/profiles/common/sheng-session-bus.desktop" "$root/etc/xdg/autostart/sheng-session-bus.desktop"
+target rc-update add dbus default
+target rc-update add elogind boot
+case "$profile" in
+    kde)
+        target emerge --getbinpkg --noreplace kde-plasma/plasma-meta x11-misc/sddm kde-apps/dolphin kde-apps/konsole gui-libs/display-manager-init
+        install -Dm644 "$project/profiles/kde/kwinrc" "$skel/kwinrc"
+        printf 'DISPLAYMANAGER="sddm"\n' > "$root/etc/conf.d/display-manager"
+        target rc-update add display-manager default
+        ;;
+    gnome)
+        target emerge --getbinpkg --noreplace gnome-base/gnome gnome-base/gdm gui-libs/display-manager-init
+        install -Dm644 "$project/profiles/common/fcitx5-autostart.desktop" "$root/etc/xdg/autostart/fcitx5.desktop"
+        printf 'DISPLAYMANAGER="gdm"\n' > "$root/etc/conf.d/display-manager"
+        target rc-update add display-manager default
+        ;;
+    niri|umbriel)
+        target emerge --getbinpkg --noreplace gui-libs/greetd gui-apps/fuzzel x11-terms/kitty gui-apps/noctalia gui-apps/noctalia-greeter gui-apps/luciole dev-python/dbus-python dev-python/pygobject
+        install -Dm755 "$project/hardware/sheng-rotate" "$root/usr/bin/sheng-rotate"
+        config=config.kdl
+        if [[ $profile == niri ]]; then
+            target emerge --getbinpkg --noreplace gui-wm/niri gui-apps/xwayland-satellite
+        else
+            target emerge --getbinpkg --noreplace gui-wm/umbriel x11-base/xwayland gui-apps/wlr-randr
+            config=config.toml
+        fi
+        install -Dm644 "$project/profiles/$profile/$config" "$skel/$profile/$config"
+        target getent passwd _greeter >/dev/null || target useradd -r -d /var/lib/noctalia-greeter -s /sbin/nologin _greeter
+        target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
+        install -d "$root/etc/greetd" "$root/usr/share/wayland-sessions"
+        cat > "$root/usr/share/wayland-sessions/sheng-$profile.desktop" <<SESSION
+[Desktop Entry]
+Name=$profile (Gentoo Sheng)
+Exec=dbus-run-session -- $profile --session
+Type=Application
+DesktopNames=$profile
+SESSION
+        if [[ $profile == umbriel ]]; then
+            sed -i 's/umbriel --session/umbriel/' "$root/usr/share/wayland-sessions/sheng-umbriel.desktop"
+        fi
+        cat > "$root/etc/greetd/config.toml" <<GREETD
+[terminal]
+vt = 7
+[default_session]
+command = "/usr/bin/noctalia-greeter-session -- --session sheng-$profile"
+user = "_greeter"
+GREETD
+        target rc-update add greetd default
+        ;;
+esac

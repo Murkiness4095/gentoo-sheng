@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-thp device service"
+command="/usr/libexec/sheng-thp"
+command_background=true
+pidfile="/run/sheng-thp.pid"
+output_log="/var/log/sheng-thp.log"
+error_log="/var/log/sheng-thp.log"
+depend() {
+    need sheng-sensorspd
+    after udev
+}
