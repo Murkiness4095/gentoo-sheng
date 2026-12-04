@@ -10,12 +10,14 @@ gnome-base/gnome-settings-daemon elogind -systemd
 gnome-base/gnome-shell elogind networkmanager -systemd
 gnome-base/gvfs udisks
 gui-libs/gtk wayland
-media-libs/clutter X
-media-libs/gst-plugins-base egl opengl theora
+media-libs/clutter X egl gtk wayland
+media-libs/clutter-gtk X gtk wayland
+media-libs/gst-plugins-base X egl gles2 opengl theora wayland
 media-libs/harfbuzz icu
 media-libs/libcanberra pulseaudio
 media-libs/libglvnd X
 media-libs/mesa X wayland
+media-plugins/gst-plugins-gtk X egl gles2 opengl wayland
 net-fs/samba client
 net-libs/webkit-gtk wayland
 net-print/cups dbus
@@ -24,6 +26,7 @@ sys-apps/dbus elogind
 sys-auth/pambase elogind
 x11-base/xwayland libei
 x11-libs/cairo X
+x11-libs/gdk-pixbuf jpeg
 x11-libs/gtk+:3 X wayland
 x11-libs/libxkbcommon wayland
 x11-wm/mutter elogind -systemd
