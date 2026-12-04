@@ -176,7 +176,8 @@ package xiaomi-pen-status 0.2.3_1 'Xiaomi Focus Pen status and pairing utility' 
 unpack qbootctl https://codeload.github.com/linux-msm/qbootctl/tar.gz/refs/tags/0.2.2 \
     e66b361f86fac413f6a96974b4045a1fbc385f9eb6cee7fa8a26e0ca77c74a51
 mkdir -p "$root/build/qbootctl/scsi"
-download https://raw.githubusercontent.com/torvalds/linux/v6.12/include/uapi/scsi/scsi_bsg_ufs.h \
+# raw.githubusercontent.com rate-limits shared runner IPs, so use kernel.org.
+download 'https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/include/uapi/scsi/scsi_bsg_ufs.h?h=v6.12' \
     "$root/build/qbootctl/scsi/scsi_bsg_ufs.h" \
     b4732ff72f8148b63b1cbf6a0f1a73e409cea9592dc90f4cde18dee6ffdb04e6
 in_source qbootctl meson setup build --prefix=/usr --buildtype=release -Dc_args=-I/build/qbootctl

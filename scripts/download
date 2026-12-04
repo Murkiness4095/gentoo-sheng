@@ -8,10 +8,10 @@ download() {
         if [[ -f $cached ]] && printf '%s  %s\n' "$hash" "$cached" | "$checksum" -c - >/dev/null 2>&1; then
             cp "$cached" "$file"
         else
-            curl -fL --retry 3 -o "$file" "$url"
+            curl -fL --retry 5 --retry-all-errors --retry-delay 2 -o "$file" "$url"
         fi
     else
-        curl -fL --retry 3 -o "$file" "$url"
+        curl -fL --retry 5 --retry-all-errors --retry-delay 2 -o "$file" "$url"
     fi
     local checksum=sha256sum
     if [[ ${#hash} == 128 ]]; then checksum=sha512sum; fi
