@@ -1,0 +1,31 @@
+# 构建与发布
+
+[项目首页](../README.md) · [English](build.en.md)
+
+## 在 Actions 中构建
+
+打开 Build Gentoo Sheng，点击 Run workflow，选择 main。
+
+| 参数 | 默认 | 用途 |
+| --- | --- | --- |
+| layout | dual | dual 使用 linux；single 使用 userdata |
+| username | sheng | 登录账号 |
+
+当前提供 OpenRC + glibc 的 TTY 配置。默认密码为 `sheng`，进入系统后运行 `passwd` 修改。工作流尚未提供自定义密码和桌面选项。
+
+完成后下载 `gentoo-sheng-<分区>-openrc-tty`，包内包含 `uboot-<分区>.img`、`rootfs-<分区>-openrc-tty.img` 和 `SHA256SUMS`。
+
+## 构建方式
+
+GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 OpenRC stage3 展开，通过 Portage 优先使用兼容二进制包，未命中时源码构建。根镜像生成、检查和压缩上传均在 CI 执行。
+
+内核与 ccache 共用按架构和源码配置哈希区分的 Actions 缓存。用户态包和 stage3 下载缓存尚未接入。当前任务最长运行 350 分钟。
+
+| 配置 | 文件 |
+| --- | --- |
+| 内核源码、配置和修订号 | [kernel-sources](../scripts/kernel-sources) |
+| stage3、固件与校验值 | [image-sources](../scripts/image-sources) |
+| 根文件系统构建 | [build-image](../scripts/build-image) |
+| Actions 工作流 | [build.yml](../.github/workflows/build.yml) |
+
+当前流程只上传镜像产物。Gentoo 设备包二进制仓库、发布签名及完整 Portage overlay 仍待接入。

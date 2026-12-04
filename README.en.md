@@ -1,20 +1,18 @@
-# Gentoo Sheng
+# gentoo-sheng
 
-[简体中文](README.md)
+[简体中文](README.md) · English
 
-Gentoo ARM64 for the Xiaomi Pad 6S Pro (sheng), using OpenRC and glibc. Portage prefers compatible official binary packages and builds missing packages from source in GitHub Actions.
+Gentoo ARM64 glibc with OpenRC and U-Boot for the Xiaomi Pad 6S Pro (`sheng`). Portage prefers compatible official binary packages and builds from source when the requested version or USE flags require it.
 
-This is the initial TTY image build. Device boot testing is pending. The kernel and firmware use pinned Debian-sheng sources, and U-Boot uses a pinned nixos-sheng revision. Desktop integration, the device overlay and rolling device package publication are still being implemented.
+Build layouts cover a Gentoo-only installation on `userdata` and Android / Gentoo dual boot on `linux`. The initial TTY build is under validation. No Gentoo image has passed device acceptance yet. Desktop integration, board services and Portage-managed device kernel updates are still in development.
 
-Run Build Gentoo Sheng in Actions. The dual layout uses linux, and single uses userdata. The bundle includes U-Boot, a sparse root image and checksums. All compilation and image builds run in GitHub Actions.
+| Task | Documentation |
+| --- | --- |
+| Download, partitions and flashing | [Installation](docs/install.en.md) |
+| OpenRC, binary packages and CI inputs | [Build and publish](docs/build.en.md) |
+| Update userspace and check kernel update scope | [Rolling updates](docs/updates.en.md) |
+| Touch, keyboard, audio and other device integration | [Sheng hardware](docs/hardware.en.md) |
 
-The initial account and password are both sheng. Change the password with passwd after login.
+[GitHub Actions build](https://github.com/Murkiness4095/gentoo-sheng/actions/workflows/build.yml)
 
-Update Portage-managed userspace with:
-
-```sh
-sudo emerge --sync
-sudo emerge --ask --verbose --update --deep --newuse --getbinpkg @world
-```
-
-The initial image deploys its kernel directly. Kernel ebuilds and deployment hooks remain pending, so this command currently updates only Portage-managed packages.
+Kernel and firmware sources follow [debian-sheng](https://github.com/ianchb/debian-sheng), with U-Boot from [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng). Device and boot integration also draws on [arch-sheng](https://github.com/Murkiness4095/arch-sheng), [Guix-sheng](https://github.com/Murkiness4095/Guix-sheng) and [void-sheng](https://github.com/Murkiness4095/void-sheng).

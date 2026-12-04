@@ -1,0 +1,31 @@
+# Build and publish
+
+[Project home](../README.en.md) · [简体中文](build.md)
+
+## Build in Actions
+
+Open Build Gentoo Sheng, select Run workflow and choose main.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| layout | dual | dual uses linux; single uses userdata |
+| username | sheng | Login account |
+
+The current profile is OpenRC + glibc with a TTY. The initial password is `sheng`. Change it with `passwd` after login. Custom passwords and desktop selection are pending.
+
+Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contains `uboot-<partition>.img`, `rootfs-<partition>-openrc-tty.img` and `SHA256SUMS`.
+
+## Build method
+
+An ARM64 GitHub runner builds the board kernel natively. The root filesystem starts from a pinned OpenRC stage3. Portage prefers compatible binary packages and compiles from source when needed. Image creation, checks and upload all run in CI.
+
+The kernel and ccache use an Actions cache keyed by architecture and source configuration hashes. Userspace package and stage3 download caching are pending. The job timeout is 350 minutes.
+
+| Configuration | File |
+| --- | --- |
+| Kernel source, configuration and revision | [kernel-sources](../scripts/kernel-sources) |
+| Stage3, firmware and checksums | [image-sources](../scripts/image-sources) |
+| Root filesystem builder | [build-image](../scripts/build-image) |
+| Actions workflow | [build.yml](../.github/workflows/build.yml) |
+
+The current workflow uploads image artifacts. A device binary repository, publication signing and the complete Portage overlay are pending.

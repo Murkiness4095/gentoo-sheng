@@ -1,24 +1,18 @@
-# Gentoo Sheng
+# gentoo-sheng
 
-[English](README.en.md)
+[English](README.en.md) · 简体中文
 
-小米平板 6S Pro（sheng）的 Gentoo ARM64 移植。主线选择 OpenRC 和 glibc，Portage 优先使用兼容的官方二进制包，缺少兼容包时在 GitHub Actions 中源码构建。
+小米平板 6S Pro（`sheng`）的 Gentoo ARM64 glibc + OpenRC 移植。使用 Portage 管理软件，优先安装兼容的官方二进制包，按 USE flags 和版本需要回退到源码构建。
 
-当前处于首轮 TTY 镜像构建阶段，尚未完成实机启动验证。设备内核与固件沿用 Debian-sheng 的固定源版本，U-Boot 使用 nixos-sheng 的固定版本。完整桌面、设备服务 overlay 和设备包滚动发布仍在接入中。
+提供单系统 `userdata` 与 Android / Gentoo 双系统 `linux` 两种构建布局。当前正在验证首轮 TTY 镜像，尚无通过实机验收的 Gentoo 镜像。桌面、板级服务和设备内核的 Portage 更新集成仍在开发。
 
-## 构建
+| 你要做什么 | 从这里开始 |
+| --- | --- |
+| 下载镜像、查看分区和刷机步骤 | [安装指南](docs/install.md) |
+| 查看 OpenRC、二进制策略与 CI 参数 | [构建与发布](docs/build.md) |
+| 更新系统、了解内核更新范围 | [滚动更新](docs/updates.md) |
+| 查看触屏、键盘、声音等接入状态 | [Sheng 设备功能](docs/hardware.md) |
 
-在 Actions 中选择 Build Gentoo Sheng。dual 使用 linux 分区，single 使用 userdata 分区。产物包含 U-Boot、Android sparse 根镜像和校验文件。所有内核和镜像构建都在 GitHub Actions 执行。
+[GitHub Actions 构建](https://github.com/Murkiness4095/gentoo-sheng/actions/workflows/build.yml)
 
-默认用户名和密码均为 sheng。登录后运行 passwd 改密。
-
-## 更新
-
-Gentoo 用户态通过 Portage 更新：
-
-```sh
-sudo emerge --sync
-sudo emerge --ask --verbose --update --deep --newuse --getbinpkg @world
-```
-
-当前内核使用首轮镜像部署，尚未实现设备内核 ebuild 与更新钩子。上面的命令当前只覆盖 Portage 管理的软件。后续接入设备 overlay 后再验收整套滚动更新。
+板级内核和固件参考 [debian-sheng](https://github.com/ianchb/debian-sheng)，U-Boot 复用 [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng)。启动菜单与设备集成参考 [arch-sheng](https://github.com/Murkiness4095/arch-sheng)、[Guix-sheng](https://github.com/Murkiness4095/Guix-sheng) 和 [void-sheng](https://github.com/Murkiness4095/void-sheng)。
