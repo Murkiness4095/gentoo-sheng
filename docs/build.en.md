@@ -18,7 +18,7 @@ Pushes to main and pull requests resolve all profiles automatically, independent
 
 Use **Build all registered desktops independently** to run the registered dual-boot desktop builds with fail-fast disabled. If you select both options, the dependency-only check takes precedence.
 
-Register a desktop in `profiles/<name>/profile.sh` by defining `desktop_packages` and, when needed, `setup_desktop` and a sibling `package.use`. CI discovers these directories automatically. Use the directory name as the manual workflow profile.
+Register a desktop in `profiles/<name>/profile.sh` by defining `desktop_packages` and, when needed, `setup_desktop` and a sibling `package.use`. CI discovers these directories automatically. For a newly registered desktop, choose `custom` in the manual workflow dropdown and enter its directory name in `custom_profile`.
 
 ## Build method
 

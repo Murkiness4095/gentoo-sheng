@@ -18,7 +18,7 @@
 
 想验证实际编译时，可启用 **Build all registered desktops independently**。它在双系统布局并行构建已注册的桌面，一个失败后其余任务继续运行。只检查依赖和完整矩阵同时启用时，优先执行依赖检查。
 
-新增桌面时，在 `profiles/<名称>/profile.sh` 声明 `desktop_packages`，如有需要自定义 `setup_desktop` 并添加该目录下的 `package.use`。CI 自动发现这些配置。手动构建时在 profile 字段输入目录名，无需再维护工作流选项列表。
+新增桌面时，在 `profiles/<名称>/profile.sh` 声明 `desktop_packages`，如有需要自定义 `setup_desktop` 并添加该目录下的 `package.use`。CI 自动发现这些配置。手动构建时可以从 profile 下拉框选常用桌面。选 `custom` 后，在 custom_profile 填入新增桌面的目录名，无需更改工作流。
 
 ## 构建方式
 

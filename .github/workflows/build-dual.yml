@@ -15,9 +15,14 @@ on:
         description: Build all registered desktops independently
         default: false
       profile:
-        type: string
-        description: Profile directory under profiles (for example tty or niri)
+        type: choice
+        description: Desktop profile
+        options: [tty, kde, gnome, niri, umbriel, custom]
         default: tty
+      custom_profile:
+        type: string
+        description: Profile directory name when profile is custom
+        required: false
       username:
         type: string
         description: Login account
@@ -69,7 +74,7 @@ jobs:
     if: ${{ !inputs.check_dependencies && !inputs.test_all_desktops }}
     uses: ./.github/workflows/build.yml
     with:
-      profile: ${{ inputs.profile || 'tty' }}
+      profile: ${{ inputs.profile == 'custom' && inputs.custom_profile || inputs.profile || 'tty' }}
       partlabel: linux
       username: ${{ inputs.username || 'sheng' }}
       password: ${{ inputs.password || 'sheng' }}
