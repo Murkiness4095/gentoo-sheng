@@ -1,3 +1,5 @@
 gnome-base/gdm elogind -systemd
 gnome-base/gnome-settings-daemon elogind -systemd
 sys-apps/accountsservice elogind -systemd
+gui-libs/gtk wayland
+x11-wm/mutter elogind -systemd
