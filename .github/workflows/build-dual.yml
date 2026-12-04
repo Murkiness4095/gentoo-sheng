@@ -1,0 +1,20 @@
+name: Build Gentoo Sheng (dual boot)
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      username:
+        type: string
+        description: Login account
+        default: sheng
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      partlabel: linux
+      username: ${{ inputs.username || 'sheng' }}

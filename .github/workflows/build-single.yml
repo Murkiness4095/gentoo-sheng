@@ -1,0 +1,16 @@
+name: Build Gentoo Sheng (single boot)
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        type: string
+        description: Login account
+        default: sheng
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      partlabel: userdata
+      username: ${{ inputs.username || 'sheng' }}

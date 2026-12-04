@@ -4,11 +4,10 @@
 
 ## 在 Actions 中构建
 
-打开 Build Gentoo Sheng，点击 Run workflow，选择 main。
+选择 Build Gentoo Sheng (single boot) 或 Build Gentoo Sheng (dual boot)，点击 Run workflow，选择 main。前者使用 userdata，后者使用 linux。Build Gentoo Sheng image (reusable) 由这两个入口共同调用。
 
 | 参数 | 默认 | 用途 |
 | --- | --- | --- |
-| layout | dual | dual 使用 linux；single 使用 userdata |
 | username | sheng | 登录账号 |
 
 当前提供 OpenRC + glibc 的 TTY 配置。默认密码为 `sheng`，进入系统后运行 `passwd` 修改。工作流尚未提供自定义密码和桌面选项。
@@ -29,3 +28,5 @@ GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 O
 | Actions 工作流 | [build.yml](../.github/workflows/build.yml) |
 
 当前流程只上传镜像产物。Gentoo 设备包二进制仓库、发布签名及完整 Portage overlay 仍待接入。
+
+主分支 push 和 PR 自动检查双系统镜像。单系统通过手动入口构建。两个入口共享相同的内核与编译缓存，按目标分区分别输出完整镜像包。

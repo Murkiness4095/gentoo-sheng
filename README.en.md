@@ -13,6 +13,6 @@ Build layouts cover a Gentoo-only installation on `userdata` and Android / Gento
 | Update userspace and check kernel update scope | [Rolling updates](docs/updates.en.md) |
 | Touch, keyboard, audio and other device integration | [Sheng hardware](docs/hardware.en.md) |
 
-[GitHub Actions build](https://github.com/Murkiness4095/gentoo-sheng/actions/workflows/build.yml)
+[GitHub Actions build](https://github.com/Murkiness4095/gentoo-sheng/actions)
 
 Kernel and firmware sources follow [debian-sheng](https://github.com/ianchb/debian-sheng), with U-Boot from [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng). Device and boot integration also draws on [arch-sheng](https://github.com/Murkiness4095/arch-sheng), [Guix-sheng](https://github.com/Murkiness4095/Guix-sheng) and [void-sheng](https://github.com/Murkiness4095/void-sheng).

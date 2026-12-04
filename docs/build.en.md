@@ -4,11 +4,10 @@
 
 ## Build in Actions
 
-Open Build Gentoo Sheng, select Run workflow and choose main.
+Choose Build Gentoo Sheng (single boot) for userdata or Build Gentoo Sheng (dual boot) for linux. Select Run workflow and choose main. Both call Build Gentoo Sheng image (reusable).
 
 | Input | Default | Purpose |
 | --- | --- | --- |
-| layout | dual | dual uses linux; single uses userdata |
 | username | sheng | Login account |
 
 The current profile is OpenRC + glibc with a TTY. The initial password is `sheng`. Change it with `passwd` after login. Custom passwords and desktop selection are pending.
@@ -29,3 +28,5 @@ The kernel and ccache use an Actions cache keyed by architecture and source conf
 | Actions workflow | [build.yml](../.github/workflows/build.yml) |
 
 The current workflow uploads image artifacts. A device binary repository, publication signing and the complete Portage overlay are pending.
+
+Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.

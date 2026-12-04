@@ -13,6 +13,6 @@
 | 更新系统、了解内核更新范围 | [滚动更新](docs/updates.md) |
 | 查看触屏、键盘、声音等接入状态 | [Sheng 设备功能](docs/hardware.md) |
 
-[GitHub Actions 构建](https://github.com/Murkiness4095/gentoo-sheng/actions/workflows/build.yml)
+[GitHub Actions 构建](https://github.com/Murkiness4095/gentoo-sheng/actions)
 
 板级内核和固件参考 [debian-sheng](https://github.com/ianchb/debian-sheng)，U-Boot 复用 [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng)。启动菜单与设备集成参考 [arch-sheng](https://github.com/Murkiness4095/arch-sheng)、[Guix-sheng](https://github.com/Murkiness4095/Guix-sheng) 和 [void-sheng](https://github.com/Murkiness4095/void-sheng)。
