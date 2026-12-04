@@ -6,7 +6,7 @@ source "$project/scripts/image-sources"
 output=$(realpath -m "$1")
 partlabel=$2
 profile=${3:-tty}
-case "$profile" in tty|kde|gnome|niri|umbriel) ;; *) exit 1 ;; esac
+case "$profile" in tty|kde|gnome|niri|umbriel|binhost) ;; *) exit 1 ;; esac
 [[ $partlabel == linux || $partlabel == userdata ]]
 username=${SHENG_USERNAME:-sheng}
 [[ $username =~ ^[a-z][a-z0-9_-]{0,30}$ && $username != root ]]
@@ -42,17 +42,22 @@ printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j%s"\n' "$(nproc)" >> "$root
 target emerge-webrsync
 "$project/scripts/install-overlay" "$root"
 base_packages=(sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
-target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"
+if [[ $profile != binhost ]]; then target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"; fi
 target emerge --pretend --getbinpkg --noreplace sys-kernel/linux-sheng::gentoo-sheng
 target emerge --getbinpkg --noreplace dev-util/ccache
 printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
-target emerge --getbinpkg --noreplace --jobs=2 "${base_packages[@]}"
+if [[ $profile != binhost ]]; then target emerge --getbinpkg --noreplace --jobs=2 "${base_packages[@]}"; fi
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
 target emerge --getbinpkg --noreplace sys-kernel/linux-sheng::gentoo-sheng
 # Post-install failures must also fail the image build.
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 test -s "$root/boot/sheng/$release/initramfs.img"
+if [[ $profile == binhost ]]; then
+    "$project/scripts/export-binhost" "$root" "$output" "${SHENG_BINHOST_KEY_FILE:?}"
+    exit
+fi
+target /var/db/repos/sheng/scripts/install-binhost
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
 target useradd -m -G wheel -s /bin/bash "$username"

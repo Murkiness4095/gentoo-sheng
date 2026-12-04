@@ -21,6 +21,7 @@ Portage 根据系统配置、架构和 USE flags 选择可用的二进制包。�
 
 ```sh
 sudo emerge --sync
+sudo /var/db/repos/sheng/scripts/install-binhost
 sudo install -Dm644 /var/db/repos/sheng/config/package.license /etc/portage/package.license/sheng
 sudo emerge --ask sys-kernel/linux-sheng::gentoo-sheng
 ```
@@ -33,4 +34,4 @@ sudo emerge --ask sys-kernel/linux-sheng::gentoo-sheng
 
 ## Fork 构建
 
-Fork 可以自行运行 Actions。当前镜像没有本项目专属二进制源，平板上的设备内核更新默认从源码构建。
+Fork 可以自行运行 Actions。官方镜像配有 Sheng ARM64 OpenRC 二进制源。它发布签名的板级内核，固件包只解包上游文件。用户空间仍优先使用兼容的 Gentoo 官方二进制包。已有安装在同步 overlay 后运行上面的 `install-binhost` 即可启用；缺少兼容二进制时，Portage 可以回退到源码构建。

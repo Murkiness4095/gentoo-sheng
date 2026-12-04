@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$1
+output=$2
+key=$3
+target() { chroot "$root" "$@"; }
+
+packages=/run/sheng-binpkgs
+keyring=/run/sheng-binhost-keyring
+install -d -m700 "$root$keyring"
+target gpg --homedir "$keyring" --batch --import < "$key"
+fingerprint=$(target gpg --homedir "$keyring" --batch --with-colons --list-secret-keys |
+    awk -F: '$1 == "fpr" && !seen++ { print $10 }')
+expected=$(target gpg --homedir "$keyring" --batch --with-colons --show-keys     /var/db/repos/sheng/config/sheng-binhost.asc | awk -F: '$1 == "fpr" && !seen++ { print $10 }')
+[[ $fingerprint =~ ^[0-9A-F]{40}$ && $fingerprint == "$expected" ]]
+
+install -d "$root$packages" "$root/run/lock"
+target env PKGDIR="$packages" BINPKG_FORMAT=gpkg quickpkg sys-kernel/linux-sheng
+shopt -s nullglob
+files=("$root$packages"/sys-kernel/linux-sheng/*.gpkg.tar)
+[[ ${#files[@]} == 1 ]]
+target env BINPKG_GPG_SIGNING_GPG_HOME="$keyring" BINPKG_GPG_SIGNING_KEY="$fingerprint" \
+    gpkg-sign --allow-unsigned "${files[0]#"$root"}"
+target gpgconf --homedir "$keyring" --kill gpg-agent
+
+target /var/db/repos/sheng/scripts/install-binhost
+if [[ -f $root$packages/Packages ]]; then unlink "$root$packages/Packages"; fi
+target env PKGDIR="$packages" emaint binhost --fix
+grep -q '^CPV: sys-kernel/linux-sheng-' "$root$packages/Packages"
+install -d "$output/arm64-openrc"
+cp -a "$root$packages/." "$output/arm64-openrc/"
+chmod -R a+rX "$output"

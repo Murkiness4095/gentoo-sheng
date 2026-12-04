@@ -2,22 +2,20 @@ EAPI=8
 
 inherit toolchain-funcs
 
-DESCRIPTION="Linux kernel and board firmware for the Xiaomi Pad 6S Pro"
+DESCRIPTION="Linux kernel for the Xiaomi Pad 6S Pro"
 HOMEPAGE="https://github.com/Murkiness4095/gentoo-sheng"
 KERNEL_COMMIT=dad79b2aad08bfda4c18be5e1252d493ca58c5f7
 CONFIG_COMMIT=a93aaa1eff77a2bf0552b8dafaa35c1e0880317f
-FIRMWARE_COMMIT=053da477a5c338ac28d7c1c869e8c3ff7ca24d11
 SRC_URI="
 	https://codeload.github.com/ianchb/sm8550-mainline/tar.gz/${KERNEL_COMMIT} -> sheng-linux-${KERNEL_COMMIT}.tar.gz
 	https://raw.githubusercontent.com/ianchb/debian-sheng/${CONFIG_COMMIT}/sm8550.config -> sheng-config-${CONFIG_COMMIT}.config
-	https://codeload.github.com/ianchb/sheng-firmware/tar.gz/${FIRMWARE_COMMIT} -> sheng-firmware-${FIRMWARE_COMMIT}.tar.gz
 "
 S="${WORKDIR}/sm8550-mainline-${KERNEL_COMMIT}"
 
-LICENSE="GPL-2 all-rights-reserved"
+LICENSE="GPL-2"
 SLOT="0"
 KEYWORDS="~arm64"
-RESTRICT="bindist mirror strip"
+RESTRICT="mirror strip"
 
 BDEPEND="
 	app-alternatives/yacc
@@ -32,6 +30,7 @@ RDEPEND="
 	sys-apps/kmod
 	sys-apps/util-linux
 	sys-kernel/dracut
+	sys-kernel/sheng-firmware
 "
 
 sheng_make() {
@@ -39,7 +38,7 @@ sheng_make() {
 }
 
 src_unpack() {
-	unpack "sheng-linux-${KERNEL_COMMIT}.tar.gz" "sheng-firmware-${FIRMWARE_COMMIT}.tar.gz"
+	unpack "sheng-linux-${KERNEL_COMMIT}.tar.gz"
 }
 
 src_prepare() {
@@ -76,8 +75,6 @@ src_install() {
 	doins "${T}/release"
 	doins -r "${T}/modules/lib/modules/${release}"
 
-	dodir /usr/lib/firmware/updates
-	cp -a "${WORKDIR}/sheng-firmware-${FIRMWARE_COMMIT}/." "${ED}/usr/lib/firmware/updates" || die
 	exeinto /usr/libexec
 	doexe "${FILESDIR}/sheng-install-kernel"
 }

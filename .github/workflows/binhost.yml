@@ -1,0 +1,67 @@
+name: Publish Sheng ARM64 binary packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/binhost.yml
+      - config/package.*
+      - config/sheng-binhost.asc
+      - scripts/build-image
+      - scripts/export-binhost
+      - scripts/image-sources
+      - scripts/install-overlay
+      - sys-kernel/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sheng-arm64-binhost
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      SHENG_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads
+      SHENG_PORTAGE_CACHE: ${{ github.workspace }}/.cache/portage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-binhost-${{ github.run_id }}
+          restore-keys: |
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-
+      - name: Build and sign the Portage packages
+        env:
+          SHENG_BINHOST_SIGNING_KEY: ${{ secrets.SHENG_BINHOST_SIGNING_KEY }}
+        run: |
+          test -n "$SHENG_BINHOST_SIGNING_KEY"
+          SHENG_BINHOST_KEY_FILE=$(mktemp "$RUNNER_TEMP/sheng-signing-key.XXXXXX")
+          trap 'unlink "$SHENG_BINHOST_KEY_FILE"' EXIT
+          printf '%s\n' "$SHENG_BINHOST_SIGNING_KEY" > "$SHENG_BINHOST_KEY_FILE"
+          unset SHENG_BINHOST_SIGNING_KEY
+          export SHENG_BINHOST_KEY_FILE
+          sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_BINHOST_KEY_FILE \
+            scripts/build-image "$PWD/public" linux binhost
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

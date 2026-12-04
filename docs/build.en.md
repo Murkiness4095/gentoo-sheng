@@ -26,7 +26,7 @@ An ARM64 GitHub runner builds the board kernel natively. The root filesystem sta
 | Root filesystem builder | [build-image](../scripts/build-image) |
 | Actions workflow | [build.yml](../.github/workflows/build.yml) |
 
-The current workflow uploads image artifacts. A device binary repository and publication signing are pending.
+The image workflow uploads image artifacts. The [binhost workflow](../.github/workflows/binhost.yml) builds and signs the ARM64 kernel package and publishes it with its Portage index to GitHub Pages.
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 

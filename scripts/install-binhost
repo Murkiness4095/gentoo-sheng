@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+key=$project/config/sheng-binhost.asc
+keyring=/etc/portage/gnupg
+fingerprint=$(gpg --batch --show-keys --with-colons "$key" |
+    awk -F: '$1 == "fpr" && !seen++ { print $10 }')
+[[ $fingerprint =~ ^[0-9A-F]{40}$ ]]
+
+getuto
+gpg --homedir "$keyring" --batch --import "$key"
+printf '%s:6:\n' "$fingerprint" |
+    gpg --homedir "$keyring" --batch --import-ownertrust
+chmod a+r "$keyring"/{pubring.kbx,trustdb.gpg}
+install -Dm644 "$project/config/binrepos.conf" /etc/portage/binrepos.conf/sheng.conf

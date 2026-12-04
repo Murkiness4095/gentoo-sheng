@@ -21,6 +21,7 @@ Existing images already configure the Sheng overlay. Run the following once to m
 
 ```sh
 sudo emerge --sync
+sudo /var/db/repos/sheng/scripts/install-binhost
 sudo install -Dm644 /var/db/repos/sheng/config/package.license /etc/portage/package.license/sheng
 sudo emerge --ask sys-kernel/linux-sheng::gentoo-sheng
 ```
@@ -33,4 +34,4 @@ If the post-install hook reports a deployment failure, resolve the error and rer
 
 ## Fork builds
 
-Forks can run Actions independently. The image has no project-specific binary repository, so device kernel updates compile from source on the tablet by default.
+Forks can run Actions independently. Official images configure the Sheng ARM64 OpenRC binhost for signed board kernel packages. The firmware ebuild only extracts upstream files. Userspace still prefers compatible official Gentoo binaries. Existing installs can enable the binhost with the `install-binhost` command above after syncing. Portage can fall back to source when a compatible binary is unavailable.
