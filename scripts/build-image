@@ -76,7 +76,19 @@ printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
 target useradd -m -G wheel -s /bin/bash "$username"
 printf '%s:%s\n' "$username" "$password" | target chpasswd -c SHA512
-unset password
+hash=$(awk -F: -v account="$username" '$1 == account {print $2}' "$root/etc/shadow")
+if [[ $hash != '$6$'* ]]; then
+    printf 'No usable SHA512 password hash for %s\n' "$username" >&2
+    exit 1
+fi
+salt=${hash#\$6\$}
+salt=${salt%%\$*}
+computed=$(printf '%s\n' "$password" | openssl passwd -6 -salt "$salt" -stdin)
+if [[ $computed != "$hash" ]]; then
+    printf 'Password verification failed for %s\n' "$username" >&2
+    exit 1
+fi
+unset password hash salt computed
 target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
@@ -103,6 +115,8 @@ elif [[ $profile == kde || $profile == gnome ]]; then
 fi
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 512 * 1024 * 1024))" "$work/rootfs.ext4"
-mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed -L gentoo-sheng -m0 -d "$root" "$work/rootfs.ext4"
+entries=$(find "$root" -printf '.' | wc -c)
+inodes=$((entries + entries / 4 + 32768))
+mkfs.ext4 -N "$inodes" -q -F -O ^orphan_file,^metadata_csum_seed -L gentoo-sheng -m0 -d "$root" "$work/rootfs.ext4"
 e2fsck -fn "$work/rootfs.ext4"
 img2simg "$work/rootfs.ext4" "$output/rootfs-$partlabel-openrc-$profile.img"
