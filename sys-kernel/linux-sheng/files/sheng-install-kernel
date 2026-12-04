@@ -110,7 +110,7 @@ if [[ $action == install && ! -d $boot/sheng/$release ]]; then
     mkdir "$work/kernel"
     firmware=/usr/lib/firmware/updates
     dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" \
-        --install "$firmware/nanosic/MCU_Upgrade.bin $firmware/qcom/a740_sqe.fw $firmware/qcom/sm8550/sheng/adsp.mbn $firmware/qcom/sm8550/sheng/adsp_dtb.mbn $firmware/qcom/sm8550/sheng/cdsp.mbn $firmware/qcom/sm8550/sheng/cdsp_dtb.mbn" \
+        --install "$firmware/nanosic/MCU_Upgrade.bin $firmware/qcom/a740_sqe.fw $firmware/qcom/gmu_gen70200.bin $firmware/qcom/sm8550/sheng/a740_zap.mbn $firmware/qcom/sm8550/sheng/adsp.mbn $firmware/qcom/sm8550/sheng/adsp_dtb.mbn $firmware/qcom/sm8550/sheng/cdsp.mbn $firmware/qcom/sm8550/sheng/cdsp_dtb.mbn" \
         "$work/kernel/initramfs.img"
     test -s "$work/kernel/initramfs.img"
     install -m644 "$payload/Image" "$payload/sheng.dtb" "$work/kernel/"

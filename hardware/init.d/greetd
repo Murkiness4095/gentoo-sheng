@@ -8,5 +8,5 @@ pidfile="/run/greetd.pid"
 command_args="--config /etc/greetd/config.toml"
 
 depend() {
-    need localmount dbus elogind
+    need localmount dbus elogind seatd
 }

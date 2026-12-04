@@ -1,4 +1,6 @@
 app-misc/brightnessctl udev -systemd
-media-libs/mesa wayland
+media-libs/mesa wayland video_cards_freedreno
 app-accessibility/brltty python
 x11-libs/libxkbcommon X
+sys-auth/seatd server
+sys-auth/pambase elogind

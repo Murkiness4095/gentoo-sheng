@@ -1,4 +1,15 @@
-desktop_packages=(gui-libs/greetd gui-apps/fuzzel x11-terms/kitty gui-apps/noctalia gui-apps/noctalia-greeter gui-apps/luciole dev-python/pygobject)
+desktop_packages=(
+    gui-libs/greetd
+    'sys-auth/seatd[server]'
+    'sys-auth/pambase[elogind]'
+    'media-libs/mesa[video_cards_freedreno]'
+    gui-apps/fuzzel
+    x11-terms/kitty
+    gui-apps/noctalia
+    gui-apps/noctalia-greeter
+    gui-apps/luciole
+    dev-python/pygobject
+)
 
 sheng_greetd_setup() {
     local config=$1 session_command=$2
@@ -6,6 +17,7 @@ sheng_greetd_setup() {
     install -Dm644 "$project/profiles/$profile/$config" "$skel/$profile/$config"
     grep -F '3048x2032@120' "$skel/$profile/$config"
     target getent passwd _greeter >/dev/null || target useradd -r -d /var/lib/noctalia-greeter -s /sbin/nologin _greeter
+    target usermod -aG seat,video _greeter
     target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
     install -d "$root/etc/greetd" "$root/usr/share/wayland-sessions"
     cat > "$root/usr/share/wayland-sessions/sheng-$profile.desktop" <<SESSION
@@ -26,5 +38,6 @@ command = "/usr/bin/noctalia-greeter-session -- --session sheng-$profile"
 user = "_greeter"
 GREETD
     install -Dm755 "$project/hardware/init.d/greetd" "$root/etc/init.d/greetd"
+    target rc-update add seatd default
     target rc-update add greetd default
 }

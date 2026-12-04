@@ -115,7 +115,11 @@ if [[ -n ${SHENG_LOCAL_BINHOST:-} ]]; then
 fi
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
+sed -i "/^f0:.* ttyAMA0 /s/^/#/" "$root/etc/inittab"
 target useradd -m -G wheel -s /bin/bash "$username"
+if [[ -L $root/etc/runlevels/default/seatd ]]; then
+    target usermod -aG seat,video "$username"
+fi
 printf '%s:%s\n' "$username" "$password" | target chpasswd -c SHA512
 hash=$(awk -F: -v account="$username" '$1 == account {print $2}' "$root/etc/shadow")
 if [[ $hash != '$6$'* ]]; then

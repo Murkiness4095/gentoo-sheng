@@ -1,2 +1,4 @@
-media-libs/mesa wayland
+media-libs/mesa wayland video_cards_freedreno
 x11-libs/libxkbcommon X
+sys-auth/seatd server
+sys-auth/pambase elogind
