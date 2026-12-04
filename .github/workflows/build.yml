@@ -11,6 +11,9 @@ on:
       username:
         type: string
         required: true
+      password:
+        type: string
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -62,7 +65,8 @@ jobs:
       - name: Build OpenRC root filesystem
         env:
           SHENG_USERNAME: ${{ inputs.username || 'sheng' }}
-        run: sudo --preserve-env=SHENG_USERNAME,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
+          SHENG_IMAGE_PASSWORD: ${{ inputs.password }}
+        run: sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
       - name: Write checksums
         working-directory: dist
         run: sha256sum *.img > SHA256SUMS

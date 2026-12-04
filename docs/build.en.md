@@ -10,7 +10,7 @@ Choose Build Gentoo Sheng (single boot) for userdata or Build Gentoo Sheng (dual
 | --- | --- | --- |
 | username | sheng | Login account |
 
-The current profile is OpenRC + glibc with a TTY. The initial password is `sheng`. Change it with `passwd` after login. Custom passwords and desktop selection are pending.
+The current profile is OpenRC + glibc with a TTY. The initial password is `sheng`. Change it with `passwd` after login. The password input defaults to sheng and can be changed in the form. Form passwords are visible in workflow run metadata. The profile input selects the desktop and defaults to tty.
 
 Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contains `uboot-<partition>.img`, `rootfs-<partition>-openrc-tty.img` and `SHA256SUMS`.
 
@@ -31,4 +31,4 @@ The current workflow uploads image artifacts. A device binary repository, public
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 
-Desktop inputs now include tty, kde, gnome, niri and umbriel, with niri selected by default for manual builds. New desktop and board integration is undergoing CI validation. Boot parameters and Niri/Umbriel request 120 Hz. KDE/GNOME apply 120 Hz after session startup; the actual mode still needs device verification.
+Desktop inputs now include tty, kde, gnome, niri and umbriel, with tty selected by default for manual builds. New desktop and board integration is undergoing CI validation. Boot parameters and Niri/Umbriel request 120 Hz. KDE/GNOME apply 120 Hz after session startup; the actual mode still needs device verification.

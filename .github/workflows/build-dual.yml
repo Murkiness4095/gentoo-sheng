@@ -10,10 +10,14 @@ on:
         type: choice
         description: Desktop profile
         options: [tty, kde, gnome, niri, umbriel]
-        default: niri
+        default: tty
       username:
         type: string
         description: Login account
+        default: sheng
+      password:
+        type: string
+        description: Login password (visible in workflow run metadata)
         default: sheng
 permissions:
   contents: read
@@ -24,3 +28,4 @@ jobs:
       profile: ${{ inputs.profile || 'tty' }}
       partlabel: linux
       username: ${{ inputs.username || 'sheng' }}
+      password: ${{ inputs.password || 'sheng' }}

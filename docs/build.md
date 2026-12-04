@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | username | sheng | 登录账号 |
 
-当前提供 OpenRC + glibc 的 TTY 配置。默认密码为 `sheng`，进入系统后运行 `passwd` 修改。工作流尚未提供自定义密码和桌面选项。
+当前提供 OpenRC + glibc 的 TTY 配置。默认密码为 `sheng`，进入系统后运行 `passwd` 修改。工作流提供 password 和 profile 选项。password 默认 sheng，可在表单中修改；表单密码会记录在运行元数据中。
 
 完成后下载 `gentoo-sheng-<分区>-openrc-tty`，包内包含 `uboot-<分区>.img`、`rootfs-<分区>-openrc-tty.img` 和 `SHA256SUMS`。
 
@@ -31,4 +31,4 @@ GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 O
 
 主分支 push 和 PR 自动检查双系统镜像。单系统通过手动入口构建。两个入口共享相同的内核与编译缓存，按目标分区分别输出完整镜像包。
 
-桌面构建入口已增加 tty、kde、gnome、niri、umbriel，手动构建默认选择 niri。新增桌面和设备适配正在 CI 验证。内屏启动参数与 Niri、Umbriel 默认请求 120 Hz，KDE/GNOME 启动后应用 120 Hz，实际显示模式仍需实机核对。
+桌面构建入口已增加 tty、kde、gnome、niri、umbriel，手动构建默认选择 tty。新增桌面和设备适配正在 CI 验证。内屏启动参数与 Niri、Umbriel 默认请求 120 Hz，KDE/GNOME 启动后应用 120 Hz，实际显示模式仍需实机核对。
