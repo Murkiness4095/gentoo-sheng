@@ -26,6 +26,8 @@ jobs:
     env:
       SHENG_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads
       SHENG_PORTAGE_CACHE: ${{ github.workspace }}/.cache/portage
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
       PARTLABEL: ${{ inputs.partlabel }}
     steps:
       - uses: actions/checkout@v4
@@ -33,35 +35,69 @@ jobs:
         id: userspace-cache
         with:
           path: .cache
-          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-${{ github.run_id }}
+          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler ccache zstd android-sdk-libsparse-utils e2fsprogs
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: kernel-cache
         with:
-          path: |
-            ~/.cache/ccache
-            kernel-payload
-          key: gentoo-kernel-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
+          path: kernel-payload
+          key: gentoo-kernel-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
+      - uses: actions/cache/restore@v4
+        id: compiler-cache
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/ccache
+          key: gentoo-compiler-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gentoo-compiler-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}-
+            gentoo-compiler-v2-${{ runner.arch }}-
       - name: Build board kernel
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
         run: |
-          if [ ! -s kernel-payload/usr/lib/sheng-kernel/release ]; then
-            mkdir -p kernel-payload
-            scripts/build-kernel "$PWD/kernel-payload"
-          fi
+          rm -rf kernel-payload
+          mkdir -p kernel-payload
+          scripts/build-kernel "$PWD/kernel-payload"
+      - uses: actions/cache/save@v4
+        if: success() && steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: kernel-payload
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: always() && steps.compiler-cache.outcome == 'success'
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: uboot-cache
+        with:
+          path: uboot-cache
+          key: gentoo-uboot-v1-${{ runner.arch }}-${{ inputs.partlabel }}-2be57fe7da35b0b98963cc5da233ad6765d5c134
       - uses: cachix/install-nix-action@v31
+        if: steps.uboot-cache.outputs.cache-hit != 'true'
       - name: Obtain Sheng U-Boot
+        if: steps.uboot-cache.outputs.cache-hit != 'true'
         run: |
           case "$PARTLABEL" in
             linux) package=u-boot-dual ;;
             userdata) package=u-boot ;;
           esac
           nix build "github:Murkiness4095/nixos-sheng/2be57fe7da35b0b98963cc5da233ad6765d5c134#$package"
+          mkdir -p uboot-cache
+          cp result/boot.img "uboot-cache/uboot-$PARTLABEL.img"
+      - uses: actions/cache/save@v4
+        if: success() && steps.uboot-cache.outputs.cache-hit != 'true'
+        with:
+          path: uboot-cache
+          key: ${{ steps.uboot-cache.outputs.cache-primary-key }}
+      - name: Stage U-Boot
+        run: |
           mkdir -p dist
-          cp result/boot.img "dist/uboot-$PARTLABEL.img"
+          cp "uboot-cache/uboot-$PARTLABEL.img" dist/
       - name: Build OpenRC root filesystem
         env:
           SHENG_USERNAME: ${{ inputs.username || 'sheng' }}

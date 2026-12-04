@@ -16,7 +16,7 @@ password=${SHENG_IMAGE_PASSWORD:-sheng}
 work=$(mktemp -d)
 root=$work/root
 cleanup() {
-    for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
+    for dir in var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
         if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
     done
     rm -rf "$work"
@@ -31,7 +31,7 @@ for dir in dev proc sys; do
 done
 mount -t tmpfs tmpfs "$root/run"
 if [[ -n ${SHENG_PORTAGE_CACHE:-} ]]; then
-    for name in distfiles binpkgs ccache; do
+    for name in distfiles binpkgs binhost ccache; do
         mkdir -p "$SHENG_PORTAGE_CACHE/$name" "$root/var/cache/$name"
         chmod 1777 "$SHENG_PORTAGE_CACHE/$name"
         mount --bind "$SHENG_PORTAGE_CACHE/$name" "$root/var/cache/$name"
@@ -102,7 +102,7 @@ target rc-update add local default
 rm -f "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 
-for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
+for dir in var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
     if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
 done
 grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"

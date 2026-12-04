@@ -32,3 +32,11 @@ The current workflow uploads image artifacts. A device binary repository, public
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 
 Desktop inputs now include tty, kde, gnome, niri and umbriel, with tty selected by default for manual builds. New desktop and board integration is undergoing CI validation. Boot parameters and Niri/Umbriel request 120 Hz. KDE/GNOME apply 120 Hz after session startup; the actual mode still needs device verification.
+
+## Cache scope
+
+Kernel payloads and compiler ccache are saved separately. A successful kernel build saves its payload immediately, allowing reuse even when root image creation later fails. Failed kernel builds also attempt to save ccache. Only an exact payload cache hit skips compilation; a miss starts with a clean payload directory.
+
+U-Boot is cached by architecture, target partition and pinned upstream revision. A hit skips Nix installation and building. Portage caches distfiles, binpkgs, official binary downloads under binhost and ccache. Layouts and desktop profiles share userspace caches while Portage checks package compatibility. Each run and rerun can save incremental data.
+
+GitHub cache access is branch-scoped. Branches can restore default-branch caches, and PRs can restore their base branch's caches. PR-created caches normally serve reruns of that PR. Arbitrary branches cannot always read each other's caches.
