@@ -1,8 +1,5 @@
 # Fcitx5 Rime integration is testing-only on ARM64.
-app-i18n/fcitx-rime ~arm64
-app-i18n/fcitx-configtool ~arm64
-app-i18n/fcitx-qt ~arm64
-app-i18n/fcitx ~arm64
+app-i18n/fcitx* ~arm64
 app-i18n/librime ~arm64
 # Board desktop packages are built and tested by the image CI.
 */*::gentoo-sheng ~arm64
