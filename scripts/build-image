@@ -115,6 +115,13 @@ if [[ -n ${SHENG_LOCAL_BINHOST:-} ]]; then
 fi
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
+if [[ $profile == niri && $partlabel == userdata && -n ${SHENG_MESA_ARTIFACT_DIR:-} ]]; then
+    grep -qw video_cards_freedreno "$root"/var/db/pkg/media-libs/mesa-*/USE
+    target env PKGDIR=/var/tmp/sheng-mesa-binpkg BINPKG_FORMAT=gpkg quickpkg media-libs/mesa
+    install -d "$SHENG_MESA_ARTIFACT_DIR"
+    cp -a "$root/var/tmp/sheng-mesa-binpkg/." "$SHENG_MESA_ARTIFACT_DIR/"
+    chmod -R a+rX "$SHENG_MESA_ARTIFACT_DIR"
+fi
 sed -i "/^f0:.* ttyAMA0 /s/^/#/" "$root/etc/inittab"
 target useradd -m -G wheel -s /bin/bash "$username"
 if [[ -L $root/etc/runlevels/default/seatd ]]; then

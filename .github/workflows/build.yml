@@ -148,8 +148,16 @@ jobs:
           if [[ -s local-binhost/arm64-openrc/Packages ]]; then
             export SHENG_LOCAL_BINHOST="$PWD/local-binhost/arm64-openrc"
           fi
-          sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST,SHENG_PROFILE \
+          export SHENG_MESA_ARTIFACT_DIR="$PWD/mesa-binpkg"
+          sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST,SHENG_PROFILE,SHENG_MESA_ARTIFACT_DIR \
             unshare --mount --propagation private scripts/build-image "$PWD/dist" "$PARTLABEL" "$SHENG_PROFILE"
+      - uses: actions/upload-artifact@v4
+        if: inputs.partlabel == 'userdata' && inputs.profile == 'niri'
+        with:
+          name: gentoo-sheng-mesa-freedreno-arm64
+          path: mesa-binpkg/
+          compression-level: 0
+          if-no-files-found: error
       - name: Write checksums
         working-directory: dist
         run: sha256sum -- *.img > SHA256SUMS
