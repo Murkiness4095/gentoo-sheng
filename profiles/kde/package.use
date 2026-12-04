@@ -1,6 +1,6 @@
 dev-qt/qtbase cups libproxy opengl vulkan wayland
 dev-qt/qttools opengl
-dev-qt/qtmultimedia qml
+dev-qt/qtmultimedia opengl qml vulkan
 dev-qt/qt5compat qml
 dev-qt/qtquick3d vulkan
 dev-libs/qcoro dbus

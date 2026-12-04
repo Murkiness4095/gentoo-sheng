@@ -4,3 +4,5 @@ sys-apps/accountsservice elogind -systemd
 gui-libs/gtk wayland
 x11-wm/mutter elogind -systemd
 gnome-base/gnome-session elogind -systemd
+gnome-base/gnome-control-center networkmanager
+gnome-base/gnome-shell networkmanager

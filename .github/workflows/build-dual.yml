@@ -66,8 +66,7 @@ jobs:
       password: ${{ inputs.password || 'sheng' }}
 
   build:
-    needs: preflight
-    if: ${{ !cancelled() && !inputs.check_dependencies && !inputs.test_all_desktops && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
+    if: ${{ !inputs.check_dependencies && !inputs.test_all_desktops }}
     uses: ./.github/workflows/build.yml
     with:
       profile: ${{ inputs.profile || 'tty' }}
@@ -79,7 +78,7 @@ jobs:
       SHENG_BINHOST_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_BINHOST_SIGNING_KEY || '' }}
 
   publish-repository:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success' }}
     needs: build
     runs-on: ubuntu-24.04
     concurrency: sheng-portage-pages

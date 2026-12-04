@@ -14,7 +14,7 @@ The current profile is OpenRC + glibc with a TTY. The initial password is `sheng
 
 Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contains `uboot-<partition>.img`, `rootfs-<partition>-openrc-tty.img` and `SHA256SUMS`.
 
-Pushes to main and pull requests resolve all profiles automatically before the image build. Enable **Check dependencies for all profiles without building images** when dispatching the dual-boot workflow to resolve TTY, KDE, GNOME, Niri and Umbriel on one ARM64 stage3 and Portage snapshot. Each full image also resolves its selected desktop before compiling packages.
+Pushes to main and pull requests resolve all profiles automatically, independently of the TTY image and binhost publication. Enable **Check dependencies for all profiles without building images** when dispatching the dual-boot workflow to resolve TTY, KDE, GNOME, Niri and Umbriel on one ARM64 stage3 and Portage snapshot. Each full image also resolves its selected desktop before compiling packages.
 
 Use **Build all registered desktops independently** to run the registered dual-boot desktop builds with fail-fast disabled. If you select both options, the dependency-only check takes precedence.
 
