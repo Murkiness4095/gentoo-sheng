@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+state=/run/sheng-targeted-reboot
+if [ -r "$state/target" ]; then
+    IFS= read -r target < "$state/target" || target=
+    unlink "$state/target" || :
+    rmdir "$state" || :
+    case "$target" in
+        bootloader|recovery)
+            if ! /usr/libexec/sheng-restart2 "$target"; then
+                printf 'sheng-reboot: targeted reboot failed, continuing normal reboot\n' >&2
+            fi
+            ;;
+    esac
+fi
+exec /sbin/reboot "$@"

@@ -73,7 +73,7 @@ location = /run/sheng-ci-binpkgs
 verify-signature = true
 REPO
 fi
-base_packages=(sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
+base_packages=(sys-apps/sheng-reboot::gentoo-sheng sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
 if [[ $profile == check ]]; then
     failed=0
     echo '::group::TTY and board kernel'
@@ -135,6 +135,7 @@ install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
 chmod 440 "$root/etc/sudoers.d/sheng"
 "$project/scripts/install-device" "$root"
+target /usr/sbin/sheng-enable-reboot
 target rc-update add NetworkManager default
 install -Dm755 "$project/scripts/sheng-grow-root" "$root/usr/libexec/sheng-grow-root"
 printf '#!/bin/sh\n/usr/libexec/sheng-grow-root\n' > "$root/etc/local.d/sheng.start"

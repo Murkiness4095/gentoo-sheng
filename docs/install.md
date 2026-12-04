@@ -49,3 +49,22 @@ fastboot reboot
 默认账号密码均为 sheng。登录后运行 passwd 改密。检查 `uname -r`、`findmnt /` 和 `df -h /`，核对根分区与自动扩容结果。使用 `nmtui` 配置网络，需要提权时运行 `sudo nmtui`。
 
 扩容由 OpenRC local 服务在启动时执行，成功后写入 `/var/lib/gentoo-sheng/root-grown`。TTY 显示、触摸键盘输入和网络均需实机验证。当前镜像尚未集成 USB 维护串口，测试前应保留可用的恢复环境。
+
+## 重启到 Fastboot 或 Recovery
+
+新镜像支持从 Gentoo 发起定向重启。命令会先按正常顺序关闭服务，再由已启动的内核请求指定模式。
+
+```sh
+sudo reboot bootloader
+sudo reboot recovery
+```
+
+`bootloader` 请求进入设备的 Fastboot。 `recovery` 请求固件启动 Recovery，实际入口取决于当前启动槽和该布局是否有可用的 Recovery。命令会检查 Sheng 的设备树与重启驱动，缺少支持时会报错。实际进入目标模式仍需平板实机验证。
+
+已安装的镜像可同步 overlay、安装重启工具并启用 SysVinit 钩子。
+
+```sh
+sudo emerge --sync
+sudo emerge --ask sys-apps/sheng-reboot::gentoo-sheng
+sudo /usr/sbin/sheng-enable-reboot
+```

@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ]; then exec /sbin/reboot "$@"; fi
+case "$1" in
+    bootloader|recovery) target=$1 ;;
+    *) exec /sbin/reboot "$@" ;;
+esac
+
+fail() { printf 'sheng-reboot: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail 'run this command with sudo'
+grep -q '^l6r:6:wait:/usr/libexec/sheng-final-reboot ' /etc/inittab ||
+    fail 'enable the SysVinit hook with sudo /usr/sbin/sheng-enable-reboot'
+
+dt=/sys/firmware/devicetree/base
+mode_node=$dt/reboot-mode
+[ -r "$dt/compatible" ] &&
+    tr '\000' '\n' < "$dt/compatible" | grep -Fxq 'xiaomi,sheng' ||
+    fail 'this is not a Xiaomi Pad 6S Pro'
+[ -f "$mode_node/mode-$target" ] || fail "reboot target $target is unavailable"
+
+modprobe -q nvmem-reboot-mode || :
+mode_node=$(readlink -f "$mode_node")
+bound=false
+for node in /sys/bus/platform/drivers/nvmem-reboot-mode/*/of_node; do
+    if [ -e "$node" ] && [ "$(readlink -f "$node")" = "$mode_node" ]; then
+        bound=true
+        break
+    fi
+done
+[ "$bound" = true ] || fail 'the reboot-mode driver is not bound'
+
+state=/run/sheng-targeted-reboot
+mkdir -m700 "$state" || fail 'a targeted reboot is already pending'
+trap 'if [ -f "$state/target" ]; then unlink "$state/target"; fi; rmdir "$state"' EXIT
+printf '%s\n' "$target" > "$state/target"
+if /sbin/reboot; then
+    trap - EXIT
+else
+    exit 1
+fi

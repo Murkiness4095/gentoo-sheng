@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+
+fail() { printf 'sheng-enable-reboot: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail 'run this command with sudo'
+inittab=/etc/inittab
+wrapper=/usr/local/sbin/reboot
+[ -f "$inittab" ] && [ ! -L "$inittab" ] || fail 'expected a regular /etc/inittab'
+grep -Eq '^l6:6:wait:/(usr/)?sbin/openrc reboot$' "$inittab" ||
+    fail 'expected an OpenRC SysVinit reboot entry'
+grep -Eq '^l6r:6:wait:(/(usr/)?sbin/reboot|/usr/libexec/sheng-final-reboot) -d(k?n?)?$' "$inittab" ||
+    fail 'unsupported SysVinit final reboot entry'
+if [ -e "$wrapper" ] || [ -L "$wrapper" ]; then
+    [ "$(readlink "$wrapper" || :)" = /usr/libexec/sheng-reboot ] ||
+        fail "$wrapper already exists"
+else
+    install -d /usr/local/sbin
+    ln -s /usr/libexec/sheng-reboot "$wrapper"
+fi
+
+# Put the supported wrapper ahead of SysVinit's reboot for sudo callers.
+sudoers=/etc/sudoers.d/90-sheng-reboot
+tmp=$(mktemp)
+trap 'unlink "$tmp"' EXIT
+printf '%s\n' 'Defaults:%wheel secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' > "$tmp"
+visudo -cf "$tmp"
+if [ -e "$sudoers" ] && ! cmp -s "$tmp" "$sudoers"; then
+    fail "$sudoers already exists with different settings"
+fi
+install -Dm440 "$tmp" "$sudoers"
+sed -i -E 's|^l6r:6:wait:/(usr/)?sbin/reboot (.*)$|l6r:6:wait:/usr/libexec/sheng-final-reboot \2|' "$inittab"
+
+# The image builder runs in a chroot with the host's /proc.
+if [ "$(stat -Lc '%d:%i' /proc/1/root 2>/dev/null || :)" = "$(stat -Lc '%d:%i' /)" ]; then
+    /sbin/telinit q
+fi

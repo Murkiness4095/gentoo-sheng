@@ -47,3 +47,22 @@ To return to Android, enter fastboot, run `fastboot set_active a` and reboot.
 The default account and password are sheng. Change the password with passwd. Check `uname -r`, `findmnt /` and `df -h /` for the running kernel, root partition and filesystem expansion. Configure networking with `nmtui`, using `sudo nmtui` when elevated privileges are needed.
 
 OpenRC's local service runs root expansion at startup and records success in `/var/lib/gentoo-sheng/root-grown`. TTY display, keyboard input and networking need device testing. USB maintenance serial is pending, so retain a working recovery environment for tests.
+
+## Reboot to Fastboot or Recovery
+
+New images support targeted reboots from Gentoo. The system shuts services down normally before the running kernel requests the selected mode.
+
+```sh
+sudo reboot bootloader
+sudo reboot recovery
+```
+
+`bootloader` requests the device's Fastboot mode. `recovery` asks the firmware to boot Recovery, which depends on the active slot and whether Recovery is available in that layout. The wrapper checks the Sheng device tree and reboot driver first and reports missing support. Both destinations still need verification on the tablet.
+
+To enable targeted reboot on an existing image, sync the overlay, install the helper package and enable the SysVinit hook.
+
+```sh
+sudo emerge --sync
+sudo emerge --ask sys-apps/sheng-reboot::gentoo-sheng
+sudo /usr/sbin/sheng-enable-reboot
+```
