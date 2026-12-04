@@ -48,7 +48,7 @@ jobs:
       - name: Resolve all profiles
         run: |
           sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE \
-            scripts/build-image "$RUNNER_TEMP/dependency-check" linux check
+            unshare --mount --propagation private scripts/build-image "$RUNNER_TEMP/dependency-check" linux check
   packages:
     if: ${{ !inputs.check_dependencies && inputs.publish_repository && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04-arm
@@ -76,7 +76,7 @@ jobs:
           unset SHENG_BINHOST_SIGNING_KEY
           export SHENG_BINHOST_KEY_FILE
           sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_BINHOST_KEY_FILE \
-            scripts/build-image "$PWD/public" linux binhost
+            unshare --mount --propagation private scripts/build-image "$PWD/public" linux binhost
       - uses: actions/upload-artifact@v4
         with:
           name: sheng-portage-repository
@@ -149,7 +149,7 @@ jobs:
             export SHENG_LOCAL_BINHOST="$PWD/local-binhost/arm64-openrc"
           fi
           sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST,SHENG_PROFILE \
-            scripts/build-image "$PWD/dist" "$PARTLABEL" "$SHENG_PROFILE"
+            unshare --mount --propagation private scripts/build-image "$PWD/dist" "$PARTLABEL" "$SHENG_PROFILE"
       - name: Write checksums
         working-directory: dist
         run: sha256sum -- *.img > SHA256SUMS

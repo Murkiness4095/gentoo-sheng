@@ -22,11 +22,21 @@ password=${SHENG_IMAGE_PASSWORD:-sheng}
 [[ $password != *$'\n'* && $password != *$'\r'* ]]
 work=$(mktemp -d)
 root=$work/root
-cleanup() {
+unmount_root() {
+    local dir
     for dir in run/sheng-ci-binhost var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
-        if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
+        if mountpoint -q "$root/$dir"; then
+            umount -R "$root/$dir" || umount --lazy --recursive "$root/$dir" || return 1
+        fi
     done
-    rm -rf "$work"
+}
+cleanup() {
+    if unmount_root; then
+        rm -rf "$work"
+    else
+        printf 'Could not detach mounts under %s\n' "$root" >&2
+        return 1
+    fi
 }
 trap cleanup EXIT
 mkdir -p "$root" "$output"
@@ -133,9 +143,7 @@ target rc-update add local default
 rm -f "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
 
-for dir in run/sheng-ci-binhost var/cache/binhost var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
-    if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
-done
+unmount_root
 grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 512 * 1024 * 1024))" "$work/rootfs.ext4"
