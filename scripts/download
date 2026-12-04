@@ -1,7 +1,23 @@
 download() {
     local url=$1 file=$2 hash=$3
-    curl -fL --retry 3 -o "$file" "$url"
+    if [[ -n ${SHENG_DOWNLOAD_CACHE:-} ]]; then
+        mkdir -p "$SHENG_DOWNLOAD_CACHE"
+        local cached=$SHENG_DOWNLOAD_CACHE/$hash
+        local checksum=sha256sum
+        if [[ ${#hash} == 128 ]]; then checksum=sha512sum; fi
+        if [[ -f $cached ]] && printf '%s  %s\n' "$hash" "$cached" | "$checksum" -c - >/dev/null 2>&1; then
+            cp "$cached" "$file"
+        else
+            curl -fL --retry 3 -o "$file" "$url"
+        fi
+    else
+        curl -fL --retry 3 -o "$file" "$url"
+    fi
     local checksum=sha256sum
     if [[ ${#hash} == 128 ]]; then checksum=sha512sum; fi
     printf '%s  %s\n' "$hash" "$file" | "$checksum" -c -
+    if [[ -n ${SHENG_DOWNLOAD_CACHE:-} ]]; then
+        cp "$file" "$SHENG_DOWNLOAD_CACHE/$hash.tmp"
+        mv "$SHENG_DOWNLOAD_CACHE/$hash.tmp" "$SHENG_DOWNLOAD_CACHE/$hash"
+    fi
 }

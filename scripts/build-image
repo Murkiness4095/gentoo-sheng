@@ -14,7 +14,7 @@ password=${SHENG_IMAGE_PASSWORD:-sheng}
 work=$(mktemp -d)
 root=$work/root
 cleanup() {
-    for dir in run sys proc dev; do
+    for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do
         if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
     done
     rm -rf "$work"
@@ -28,11 +28,18 @@ for dir in dev proc sys; do
     mount --make-rslave "$root/$dir"
 done
 mount -t tmpfs tmpfs "$root/run"
+if [[ -n ${SHENG_PORTAGE_CACHE:-} ]]; then
+    for name in distfiles binpkgs ccache; do
+        mkdir -p "$SHENG_PORTAGE_CACHE/$name" "$root/var/cache/$name"
+        chmod 1777 "$SHENG_PORTAGE_CACHE/$name"
+        mount --bind "$SHENG_PORTAGE_CACHE/$name" "$root/var/cache/$name"
+    done
+fi
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
-printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
+printf '\nFEATURES="getbinpkg buildpkg ccache"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
 target emerge-webrsync
-target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
+target emerge --getbinpkg --noreplace dev-util/ccache sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
 cp -a "$payload/usr" "$root/"
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 mkdir -p "$root/usr/lib/modules"
@@ -76,8 +83,8 @@ chmod 755 "$root/etc/local.d/sheng.start"
 target rc-update add local default
 rm -f "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
-rm -rf "$root/var/cache/distfiles/"* "$root/var/cache/binpkgs/"*
-for dir in run sys proc dev; do umount -R "$root/$dir"; done
+
+for dir in var/cache/ccache var/cache/binpkgs var/cache/distfiles run sys proc dev; do umount -R "$root/$dir"; done
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 512 * 1024 * 1024))" "$work/rootfs.ext4"
 mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed -L gentoo-sheng -m0 -d "$root" "$work/rootfs.ext4"
