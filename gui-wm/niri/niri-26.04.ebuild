@@ -166,7 +166,7 @@ src_test() {
 pkg_postinst() {
 	optfeature "Xwayland support" "gui-apps/xwayland-satellite"
 	optfeature_header "Default applications"
-	optfeature "Application launcher" "gui-apps/fuzzel"
+	optfeature "Application launcher" "gui-apps/wofi"
 	optfeature "Status bar" "gui-apps/waybar"
 	optfeature "Terminal" "x11-terms/alacritty"
 }

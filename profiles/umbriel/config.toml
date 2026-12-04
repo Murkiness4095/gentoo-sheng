@@ -94,7 +94,7 @@ autostart = ["/usr/libexec/sheng-session-bus", "noctalia", "fcitx5 -d", "pipewir
 "Mod+Tab" = "scratchpad-focus-next"
 
 # Sheng launchers and screenshot keys
-"Mod+D" = "spawn fuzzel"
+"Mod+D" = "spawn wofi --show drun"
 "Mod+E" = "spawn luciole"
 "Mod+S" = "spawn noctalia msg panel-toggle control-center"
 "Mod+Page_Up" = "workspace-previous"

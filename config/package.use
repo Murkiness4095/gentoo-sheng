@@ -2,3 +2,6 @@ gui-wm/niri -systemd dbus screencast
 media-video/pipewire sound-server
 www-client/firefox l10n_zh-CN
 net-libs/libqmi introspection
+gnome-base/gdm elogind -systemd
+kde-frameworks/kwindowsystem wayland
+dev-qt/qtbase wayland opengl
