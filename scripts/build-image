@@ -130,9 +130,6 @@ if [[ -n ${SHENG_LOCAL_BINHOST:-} ]]; then
 fi
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
-if [[ $profile == niri && $partlabel == userdata && -n ${SHENG_MESA_ARTIFACT_DIR:-} ]]; then
-    export_mesa "$SHENG_MESA_ARTIFACT_DIR"
-fi
 sed -i "/^f0:.* ttyAMA0 /s/^/#/" "$root/etc/inittab"
 target useradd -m -G wheel -s /bin/bash "$username"
 if [[ -L $root/etc/runlevels/default/seatd ]]; then
