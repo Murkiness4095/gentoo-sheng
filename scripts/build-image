@@ -7,7 +7,7 @@ output=$(realpath -m "$1")
 partlabel=$2
 profile=${3:-tty}
 case "$profile" in
-    binhost|check) ;;
+    binhost|check|mesa) ;;
     *)
         if [[ ! $profile =~ ^[a-z][a-z0-9-]*$ || ! -f $project/profiles/$profile/profile.sh ]]; then
             printf 'Unknown desktop profile: %s\n' "$profile" >&2
@@ -56,8 +56,23 @@ if [[ -n ${SHENG_PORTAGE_CACHE:-} ]]; then
 fi
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
+export_mesa() {
+    local destination=$1
+    grep -qw video_cards_freedreno "$root"/var/db/pkg/media-libs/mesa-*/USE
+    target env PKGDIR=/var/tmp/sheng-mesa-binpkg BINPKG_FORMAT=gpkg quickpkg media-libs/mesa
+    install -d "$destination"
+    cp -a "$root/var/tmp/sheng-mesa-binpkg/." "$destination/"
+    chmod -R a+rX "$destination"
+}
 printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j%s"\n' "$(nproc)" >> "$root/etc/portage/make.conf"
 target emerge-webrsync
+if [[ $profile == mesa ]]; then
+    install -d "$root/etc/portage/package.use"
+    awk '$1 == "media-libs/mesa"' "$project/profiles/niri/package.use" > "$root/etc/portage/package.use/sheng-mesa"
+    target emerge --getbinpkg --oneshot '=media-libs/mesa-26.2.7[video_cards_freedreno]'
+    export_mesa "$output"
+    exit 0
+fi
 "$project/scripts/install-overlay" "$root"
 if [[ $profile != binhost && $profile != check ]]; then
     target /var/db/repos/sheng/scripts/install-binhost
@@ -116,11 +131,7 @@ fi
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
 if [[ $profile == niri && $partlabel == userdata && -n ${SHENG_MESA_ARTIFACT_DIR:-} ]]; then
-    grep -qw video_cards_freedreno "$root"/var/db/pkg/media-libs/mesa-*/USE
-    target env PKGDIR=/var/tmp/sheng-mesa-binpkg BINPKG_FORMAT=gpkg quickpkg media-libs/mesa
-    install -d "$SHENG_MESA_ARTIFACT_DIR"
-    cp -a "$root/var/tmp/sheng-mesa-binpkg/." "$SHENG_MESA_ARTIFACT_DIR/"
-    chmod -R a+rX "$SHENG_MESA_ARTIFACT_DIR"
+    export_mesa "$SHENG_MESA_ARTIFACT_DIR"
 fi
 sed -i "/^f0:.* ttyAMA0 /s/^/#/" "$root/etc/inittab"
 target useradd -m -G wheel -s /bin/bash "$username"

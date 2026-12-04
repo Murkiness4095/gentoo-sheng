@@ -1,0 +1,46 @@
+name: Build Sheng Freedreno Mesa
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/sheng-niri-boot]
+    paths:
+      - .github/workflows/build-mesa.yml
+      - scripts/build-image
+      - scripts/image-sources
+      - profiles/niri/package.use
+permissions:
+  contents: read
+concurrency:
+  group: sheng-mesa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mesa:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      SHENG_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads
+      SHENG_PORTAGE_CACHE: ${{ github.workspace }}/.cache/portage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-mesa-${{ github.run_id }}
+          restore-keys: |
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-
+      - name: Build ARM64 Mesa package
+        run: |
+          sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE \
+            unshare --mount --propagation private scripts/build-image "$PWD/mesa-binpkg" userdata mesa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gentoo-sheng-mesa-freedreno-arm64
+          path: mesa-binpkg/
+          compression-level: 0
+          if-no-files-found: error
+      - name: Make caches readable
+        if: always()
+        run: |
+          if [ -d .cache ]; then
+            sudo chown -R "$(id -u):$(id -g)" .cache
+          fi
