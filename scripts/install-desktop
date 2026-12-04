@@ -20,7 +20,7 @@ target rc-update add dbus default
 target rc-update add elogind boot
 case "$profile" in
     kde)
-        target emerge --getbinpkg --noreplace kde-plasma/plasma-meta x11-misc/sddm kde-apps/dolphin kde-apps/konsole gui-libs/display-manager-init
+        target emerge --getbinpkg --noreplace kde-plasma/plasma-meta gui-apps/sddm kde-apps/dolphin kde-apps/konsole gui-libs/display-manager-init
         install -Dm644 "$project/profiles/kde/kwinrc" "$skel/kwinrc"
         printf 'DISPLAYMANAGER="sddm"\n' > "$root/etc/conf.d/display-manager"
         target rc-update add display-manager default
