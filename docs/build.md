@@ -14,7 +14,7 @@
 
 完成后下载 `gentoo-sheng-<分区>-openrc-tty`，包内包含 `uboot-<分区>.img`、`rootfs-<分区>-openrc-tty.img` 和 `SHA256SUMS`。
 
-手动运行双系统工作流时，可启用 **Check dependencies for all profiles without building images**。它在同一 ARM64 stage3 和 Portage 快照中检查 TTY、KDE、GNOME、Niri、Umbriel，汇总依赖失败后退出。完整镜像也会在编译前检查所选桌面的依赖。
+推送到 main 或打开 PR 时，会先自动检查五种配置的依赖，通过后才构建镜像。手动运行双系统工作流时，可启用 **Check dependencies for all profiles without building images**。它在同一 ARM64 stage3 和 Portage 快照中检查 TTY、KDE、GNOME、Niri、Umbriel，汇总依赖失败后退出。完整镜像也会在编译前检查所选桌面的依赖。
 
 ## 构建方式
 

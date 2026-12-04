@@ -26,14 +26,25 @@ on:
 permissions:
   contents: read
 jobs:
+  preflight:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.check_dependencies }}
+    uses: ./.github/workflows/build.yml
+    with:
+      profile: tty
+      partlabel: linux
+      username: sheng
+      password: sheng
+      check_dependencies: true
+
   build:
+    needs: preflight
+    if: ${{ !cancelled() && !inputs.check_dependencies && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     uses: ./.github/workflows/build.yml
     with:
       profile: ${{ inputs.profile || 'tty' }}
       partlabel: linux
       username: ${{ inputs.username || 'sheng' }}
       password: ${{ inputs.password || 'sheng' }}
-      check_dependencies: ${{ inputs.check_dependencies || false }}
       publish_repository: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets:
       SHENG_BINHOST_SIGNING_KEY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.SHENG_BINHOST_SIGNING_KEY || '' }}

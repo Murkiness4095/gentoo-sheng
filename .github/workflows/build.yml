@@ -26,7 +26,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: gentoo-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
+  group: ${{ inputs.check_dependencies && 'gentoo-dependencies' || 'gentoo-image' }}-${{ github.ref }}-${{ inputs.partlabel }}-${{ inputs.profile }}
   cancel-in-progress: false
 jobs:
   dependencies:
@@ -40,8 +40,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with:
-          path: .cache/downloads
-          key: gentoo-stage3-${{ runner.arch }}-${{ hashFiles('scripts/image-sources') }}
+          path: .cache
+          key: gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-preflight-${{ github.run_id }}
+          restore-keys: |
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-${{ hashFiles('scripts/image-sources') }}-
+            gentoo-userspace-v1-${{ runner.arch }}-openrc-
       - name: Resolve all profiles
         run: |
           sudo --preserve-env=SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE \
