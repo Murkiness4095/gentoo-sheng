@@ -7,7 +7,11 @@ setup_desktop() {
     awk '
         /^\[keybinds\]/ { found = 1; print; next }
         found && /^\[/ { exit }
+        found && $1 == "\"Mod+Return\"" {
+            $0 = "\"Mod+Return\" = { action = \"spawn kitty\", repeat = false }"
+            terminal = 1
+        }
         found { print }
-        END { if (!found) exit 1 }
+        END { if (!terminal) exit 1 }
     ' "$root/usr/share/umbriel/config.toml" >> "$skel/umbriel/config.toml"
 }

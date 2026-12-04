@@ -1,2 +1,4 @@
 app-misc/brightnessctl udev -systemd
 media-libs/mesa wayland
+app-accessibility/brltty python
+x11-libs/libxkbcommon X
