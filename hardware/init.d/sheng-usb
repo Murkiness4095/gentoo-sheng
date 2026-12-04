@@ -1,0 +1,57 @@
+#!/sbin/openrc-run
+description="Sheng USB Ethernet for maintenance"
+gadget=/sys/kernel/config/usb_gadget/sheng-debug
+
+depend() {
+    need localmount
+    before NetworkManager
+}
+
+clear_gadget() {
+    [ -d "$gadget" ] || return 0
+    if [ -n "$(cat "$gadget/UDC")" ]; then
+        printf '\n' > "$gadget/UDC" || return 1
+    fi
+    rm -f "$gadget/configs/c.1/ecm.usb0"
+    rmdir "$gadget/configs/c.1" "$gadget/functions/ecm.usb0" "$gadget/strings/0x409" "$gadget" 2>/dev/null
+}
+
+configure_gadget() {
+    mountpoint -q /sys/kernel/config || mount -t configfs configfs /sys/kernel/config || return 1
+    for attempt in 1 2 3 4 5; do
+        set -- /sys/class/udc/*
+        [ -e "$1" ] && break
+        sleep 1
+    done
+    [ -e "$1" ] || return 1
+    [ ! -d "$gadget" ] || clear_gadget || return 1
+    mkdir "$gadget" || return 1
+    printf '0x1d6b\n' > "$gadget/idVendor" &&
+    printf '0x0104\n' > "$gadget/idProduct" &&
+    mkdir "$gadget/strings/0x409" "$gadget/configs/c.1" "$gadget/functions/ecm.usb0" &&
+    printf 'Gentoo Sheng Debug\n' > "$gadget/strings/0x409/product" &&
+    printf '02:53:48:45:4e:01\n' > "$gadget/functions/ecm.usb0/dev_addr" &&
+    printf '02:53:48:45:4e:02\n' > "$gadget/functions/ecm.usb0/host_addr" &&
+    ln -s "$gadget/functions/ecm.usb0" "$gadget/configs/c.1/ecm.usb0" &&
+    printf '%s\n' "${1##*/}" > "$gadget/UDC" || return 1
+    local iface
+    iface=$(cat "$gadget/functions/ecm.usb0/ifname") &&
+    ip address replace 172.31.253.1/30 dev "$iface" &&
+    ip link set "$iface" up
+}
+
+start() {
+    ebegin "Starting Sheng USB Ethernet"
+    if configure_gadget; then
+        eend 0
+    else
+        clear_gadget
+        eend 1
+    fi
+}
+
+stop() {
+    ebegin "Stopping Sheng USB Ethernet"
+    clear_gadget
+    eend $?
+}

@@ -1,0 +1,79 @@
+#!/usr/bin/python3
+
+import logging
+from pathlib import Path
+
+import dbus
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+SERVICE = "org.freedesktop.UPower.PowerProfiles"
+OBJECT = "/org/freedesktop/UPower/PowerProfiles"
+PROPERTIES = "org.freedesktop.DBus.Properties"
+GOVERNORS = {"balanced": "schedutil", "power-saver": "powersave"}
+
+
+def apply_profile(profile):
+    governor = GOVERNORS.get(profile)
+    if governor is None:
+        return
+
+    pending = []
+    for policy in Path("/sys/devices/system/cpu/cpufreq").glob("policy*"):
+        try:
+            if (policy / "scaling_driver").read_text().strip() != "qcom-cpufreq-hw":
+                continue
+            if governor not in (policy / "scaling_available_governors").read_text().split():
+                continue
+            path = policy / "scaling_governor"
+            current = path.read_text().strip()
+        except OSError:
+            logging.exception("Could not inspect %s", policy)
+            continue
+        if current != governor:
+            pending.append((path, current))
+
+    changed = []
+    try:
+        for path, current in pending:
+            path.write_text(governor + "\n")
+            changed.append((path, current))
+    except OSError:
+        logging.exception("Could not apply profile %s", profile)
+        for path, current in reversed(changed):
+            try:
+                path.write_text(current + "\n")
+            except OSError:
+                logging.exception("Could not restore %s", path)
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SystemBus()
+    loop = GLib.MainLoop()
+
+    def profile_changed(interface, changed, invalidated):
+        if interface == SERVICE and "ActiveProfile" in changed:
+            apply_profile(changed["ActiveProfile"])
+
+    def owner_changed(name, old_owner, new_owner):
+        if old_owner != new_owner:
+            loop.quit()
+
+    bus.add_signal_receiver(
+        profile_changed, signal_name="PropertiesChanged",
+        dbus_interface=PROPERTIES, bus_name=SERVICE, path=OBJECT,
+    )
+    bus.add_signal_receiver(
+        owner_changed, signal_name="NameOwnerChanged",
+        dbus_interface="org.freedesktop.DBus", bus_name="org.freedesktop.DBus",
+        arg0=SERVICE,
+    )
+
+    properties = dbus.Interface(bus.get_object(SERVICE, OBJECT), PROPERTIES)
+    apply_profile(properties.Get(SERVICE, "ActiveProfile"))
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

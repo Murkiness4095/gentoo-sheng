@@ -1,12 +1,6 @@
 name: Build Sheng Freedreno Mesa
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/sheng-niri-boot]
-    paths:
-      - .github/workflows/build-mesa.yml
-      - scripts/image-sources
-      - profiles/niri/package.use
 permissions:
   contents: read
 concurrency:

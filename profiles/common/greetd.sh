@@ -3,6 +3,11 @@ desktop_packages=(
     'sys-auth/seatd[server]'
     'sys-auth/pambase[elogind]'
     'media-libs/mesa[video_cards_freedreno]'
+    'media-video/pipewire[bluetooth,dbus,sound-server]'
+    'media-video/wireplumber[elogind]'
+    'sys-auth/polkit[elogind]'
+    net-wireless/bluez
+    net-misc/openssh
     gui-apps/fuzzel
     x11-terms/kitty
     gui-apps/noctalia
@@ -38,6 +43,18 @@ command = "/usr/bin/noctalia-greeter-session -- --session sheng-$profile"
 user = "_greeter"
 GREETD
     install -Dm755 "$project/hardware/init.d/greetd" "$root/etc/init.d/greetd"
+    install -Dm755 "$project/hardware/init.d/sheng-power-profile" "$root/etc/init.d/sheng-power-profile"
+    install -Dm755 "$project/hardware/sheng-power-profile" "$root/usr/libexec/sheng-power-profile"
+    install -Dm755 "$project/hardware/init.d/sheng-usb" "$root/etc/init.d/sheng-usb"
+    install -Dm755 "$project/hardware/init.d/sheng-usb-sshd" "$root/etc/init.d/sheng-usb-sshd"
+    install -Dm644 "$project/hardware/sheng-usb-sshd.conf" "$root/etc/ssh/sshd_config.sheng-usb"
+    install -Dm644 "$project/hardware/sheng-usb-networkmanager.conf" "$root/etc/NetworkManager/conf.d/90-sheng-usb.conf"
+    printf '%s\n' 'rc_need="dbus"' > "$root/etc/conf.d/power-profiles-daemon"
+    target rc-update add bluetooth default
+    target rc-update add power-profiles-daemon default
+    target rc-update add sheng-power-profile default
+    target rc-update add sheng-usb default
+    target rc-update add sheng-usb-sshd default
     target rc-update add seatd default
     target rc-update add greetd default
 }
