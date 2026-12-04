@@ -5,12 +5,8 @@ on:
       profile:
         type: choice
         description: Desktop profile
-        options: [tty, kde, gnome, niri, umbriel, custom]
+        options: [tty, gnome, kde, niri, umbriel]
         default: tty
-      custom_profile:
-        type: string
-        description: Profile directory name when profile is custom
-        required: false
       username:
         type: string
         description: Login account
@@ -25,7 +21,7 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
-      profile: ${{ inputs.profile == 'custom' && inputs.custom_profile || inputs.profile || 'tty' }}
+      profile: ${{ inputs.profile || 'tty' }}
       partlabel: userdata
       username: ${{ inputs.username || 'sheng' }}
       password: ${{ inputs.password || 'sheng' }}

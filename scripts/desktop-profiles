@@ -2,7 +2,18 @@
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")/.." && pwd)
-case ${1:-} in ''|--graphical) ;; *) exit 1 ;; esac
+case ${1:-} in
+    ""|--graphical) ;;
+    --sync-workflows)
+        options=tty
+        while IFS= read -r name; do options="$options, $name"; done < <("$0" --graphical)
+        for workflow in build-single build-dual; do
+            sed -i "s/^        options: \[tty,.*\]$/        options: [$options]/" "$project/.github/workflows/$workflow.yml"
+        done
+        exit
+        ;;
+    *) exit 1 ;;
+esac
 for file in "$project"/profiles/*/profile.sh; do
     directory=${file%/*}
     name=${directory##*/}
