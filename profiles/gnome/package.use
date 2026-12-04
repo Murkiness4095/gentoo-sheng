@@ -6,3 +6,15 @@ x11-wm/mutter elogind -systemd
 gnome-base/gnome-session elogind -systemd
 gnome-base/gnome-control-center elogind networkmanager -systemd
 gnome-base/gnome-shell elogind networkmanager -systemd
+media-libs/libcanberra pulseaudio
+media-libs/libglvnd X
+media-libs/mesa X wayland
+net-fs/samba client
+net-libs/webkit-gtk wayland
+net-print/cups dbus
+sys-apps/dbus elogind
+sys-auth/pambase elogind
+x11-base/xwayland libei
+x11-libs/cairo X
+x11-libs/gtk+:3 X wayland
+x11-libs/libxkbcommon wayland

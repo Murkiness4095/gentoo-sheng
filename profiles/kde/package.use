@@ -21,3 +21,6 @@ sys-fs/udisks elogind
 x11-base/xwayland libei
 x11-libs/libxkbcommon X
 dev-qt/qtdeclarative opengl vulkan wayland
+media-libs/libglvnd X
+sys-apps/accountsservice elogind -systemd
+sys-auth/pambase elogind
