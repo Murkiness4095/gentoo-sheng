@@ -3,10 +3,9 @@ set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 source "$project/scripts/download"
 source "$project/scripts/image-sources"
-payload=$(realpath "$1")
-output=$(realpath -m "$2")
-partlabel=$3
-profile=${4:-tty}
+output=$(realpath -m "$1")
+partlabel=$2
+profile=${3:-tty}
 case "$profile" in tty|kde|gnome|niri|umbriel) ;; *) exit 1 ;; esac
 [[ $partlabel == linux || $partlabel == userdata ]]
 username=${SHENG_USERNAME:-sheng}
@@ -42,38 +41,17 @@ target() { chroot "$root" "$@"; }
 printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j%s"\n' "$(nproc)" >> "$root/etc/portage/make.conf"
 target emerge-webrsync
 "$project/scripts/install-overlay" "$root"
-base_packages=(sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
+base_packages=(sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
 target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"
 target emerge --getbinpkg --noreplace dev-util/ccache
 printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
 target emerge --getbinpkg --noreplace --jobs=2 "${base_packages[@]}"
-cp -a "$payload/usr" "$root/"
-release=$(cat "$root/usr/lib/sheng-kernel/release")
-mkdir -p "$root/usr/lib/modules"
-cp -a "$root/usr/lib/sheng-kernel/modules" "$root/usr/lib/modules/$release"
-target depmod "$release"
-mkdir -p "$root/usr/lib/firmware/updates"
-download "https://codeload.github.com/ianchb/sheng-firmware/tar.gz/$firmware_commit" "$work/firmware.tar.gz" "$firmware_sha"
-tar -xf "$work/firmware.tar.gz" --strip-components=1 -C "$root/usr/lib/firmware/updates"
-install -d "$root/boot/sheng/$release" "$root/boot/extlinux"
-cp "$root/usr/lib/sheng-kernel/"{Image,sheng.dtb} "$root/boot/sheng/$release/"
-firmware=/usr/lib/firmware/updates
-target dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" \
-    --install "$firmware/nanosic/MCU_Upgrade.bin $firmware/qcom/a740_sqe.fw $firmware/qcom/sm8550/sheng/adsp.mbn $firmware/qcom/sm8550/sheng/adsp_dtb.mbn $firmware/qcom/sm8550/sheng/cdsp.mbn $firmware/qcom/sm8550/sheng/cdsp_dtb.mbn" \
-    "/boot/sheng/$release/initramfs.img"
-cat > "$root/boot/extlinux/extlinux.conf" <<BOOT
-DEFAULT current
-PROMPT 0
-TIMEOUT 1
-LABEL current
-  LINUX ../sheng/$release/Image
-  FDT ../sheng/$release/sheng.dtb
-  INITRD ../sheng/$release/initramfs.img
-  APPEND root=PARTLABEL=$partlabel rootfstype=ext4 rw rootwait console=tty0 video=DSI-1:3048x2032@120
-BOOT
-printf 'bootmenu_0=Gentoo Linux %s=setenv pxe_label_override current; run bootlinux\nbootmenu_1=Reboot to fastboot=run rebootfastboot\n' "$release" > "$root/boot/sheng-bootmenu.env"
 printf 'PARTLABEL=%s / ext4 defaults 0 1\n' "$partlabel" > "$root/etc/fstab"
 printf '%s\n' "$partlabel" > "$root/etc/sheng-root-partlabel"
+target emerge --getbinpkg --noreplace sys-kernel/linux-sheng::gentoo-sheng
+# Post-install failures must also fail the image build.
+release=$(cat "$root/usr/lib/sheng-kernel/release")
+test -s "$root/boot/sheng/$release/initramfs.img"
 printf 'hostname="gentoo-sheng"\n' > "$root/etc/conf.d/hostname"
 "$project/scripts/install-desktop" "$root" "$profile"
 target useradd -m -G wheel -s /bin/bash "$username"

@@ -17,6 +17,8 @@ REPO
 mkdir -p "$root/etc/portage/package.accept_keywords" "$root/etc/portage/package.use"
 install -m644 "$project/config/package.use" "$root/etc/portage/package.use/sheng"
 install -m644 "$project/config/package.accept_keywords" "$root/etc/portage/package.accept_keywords/sheng"
+mkdir -p "$root/etc/portage/package.license"
+install -m644 "$project/config/package.license" "$root/etc/portage/package.license/sheng"
 for ebuild in "$repository"/gui-apps/{luciole,noctalia-greeter}/*.ebuild "$repository"/gui-wm/umbriel/*.ebuild; do
     chroot "$root" ebuild "${ebuild#"$root"}" manifest
 done

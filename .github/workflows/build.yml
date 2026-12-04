@@ -41,37 +41,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler ccache zstd android-sdk-libsparse-utils e2fsprogs
-      - uses: actions/cache/restore@v4
-        id: kernel-cache
-        with:
-          path: kernel-payload
-          key: gentoo-kernel-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
-      - uses: actions/cache/restore@v4
-        id: compiler-cache
-        if: steps.kernel-cache.outputs.cache-hit != 'true'
-        with:
-          path: ~/.cache/ccache
-          key: gentoo-compiler-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            gentoo-compiler-v2-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}-
-            gentoo-compiler-v2-${{ runner.arch }}-
-      - name: Build board kernel
-        if: steps.kernel-cache.outputs.cache-hit != 'true'
-        run: |
-          rm -rf kernel-payload
-          mkdir -p kernel-payload
-          scripts/build-kernel "$PWD/kernel-payload"
-      - uses: actions/cache/save@v4
-        if: success() && steps.kernel-cache.outputs.cache-hit != 'true'
-        with:
-          path: kernel-payload
-          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
-      - uses: actions/cache/save@v4
-        if: always() && steps.compiler-cache.outcome == 'success'
-        with:
-          path: ~/.cache/ccache
-          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+          sudo apt-get install -y zstd android-sdk-libsparse-utils e2fsprogs
       - uses: actions/cache/restore@v4
         id: uboot-cache
         with:
@@ -102,7 +72,7 @@ jobs:
         env:
           SHENG_USERNAME: ${{ inputs.username || 'sheng' }}
           SHENG_IMAGE_PASSWORD: ${{ inputs.password }}
-        run: sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
+        run: sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE scripts/build-image "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
       - name: Write checksums
         working-directory: dist
         run: sha256sum *.img > SHA256SUMS

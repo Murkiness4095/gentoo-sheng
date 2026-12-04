@@ -18,16 +18,15 @@ Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contain
 
 An ARM64 GitHub runner builds the board kernel natively. The root filesystem starts from a pinned OpenRC stage3. Portage prefers compatible binary packages and compiles from source when needed. Image creation, checks and upload all run in CI.
 
-The kernel and ccache use an Actions cache keyed by architecture and source configuration hashes. Stage3 and firmware downloads are reused after content-hash verification. Portage distfiles, binpkgs and ccache are shared between layouts. Each run saves an incremental userspace cache, including completed work from failed jobs. The job timeout is 350 minutes.
 
 | Configuration | File |
 | --- | --- |
-| Kernel source, configuration and revision | [kernel-sources](../scripts/kernel-sources) |
-| Stage3, firmware and checksums | [image-sources](../scripts/image-sources) |
+| Kernel source, configuration and revision | [linux-sheng ebuild](../sys-kernel/linux-sheng) |
+| Stage3 and checksum | [image-sources](../scripts/image-sources) |
 | Root filesystem builder | [build-image](../scripts/build-image) |
 | Actions workflow | [build.yml](../.github/workflows/build.yml) |
 
-The current workflow uploads image artifacts. A device binary repository, publication signing and the complete Portage overlay are pending.
+The current workflow uploads image artifacts. A device binary repository and publication signing are pending.
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 
@@ -35,7 +34,8 @@ Desktop inputs now include tty, kde, gnome, niri and umbriel, with tty selected 
 
 ## Cache scope
 
-Kernel payloads and compiler ccache are saved separately. A successful kernel build saves its payload immediately, allowing reuse even when root image creation later fails. Failed kernel builds also attempt to save ccache. Only an exact payload cache hit skips compilation; a miss starts with a clean payload directory.
+
+Portage builds the board kernel on the ARM64 runner. The overlay Manifest verifies the kernel source, configuration and firmware.
 
 U-Boot is cached by architecture, target partition and pinned upstream revision. A hit skips Nix installation and building. Portage caches distfiles, binpkgs, official binary downloads under binhost and ccache. Layouts and desktop profiles share userspace caches while Portage checks package compatibility. Each run and rerun can save incremental data.
 

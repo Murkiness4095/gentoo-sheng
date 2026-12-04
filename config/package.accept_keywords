@@ -2,5 +2,5 @@
 app-i18n/fcitx* ~arm64
 app-i18n/librime ~arm64
 gui-libs/greetd ~arm64
-# Board desktop packages are built and tested by the image CI.
+# Device packages use the overlay arm64 keywords.
 */*::gentoo-sheng ~arm64

@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+die() { printf 'sheng-install-kernel: %s\n' "$*" >&2; exit 1; }
+
+(( EUID == 0 )) || die "Run as root"
+action=${1:-install}
+case "$action" in
+    install|confirm|rollback|retry) ;;
+    *) die "Usage: sheng-install-kernel [install|confirm|rollback|retry]" ;;
+esac
+
+exec 9>/run/sheng-install-kernel.lock
+flock -x 9
+
+payload=/usr/lib/sheng-kernel
+boot=/boot
+modules=/usr/lib/modules
+state=/var/lib/sheng-kernel
+config=$boot/extlinux/extlinux.conf
+release_pattern='^[0-9]+\.[0-9]+\.[0-9]+-sheng(-portage)?\.[0-9]+$'
+read -r partlabel < /etc/sheng-root-partlabel
+case "$partlabel" in
+    linux|userdata) ;;
+    *) die "Invalid root partition label: $partlabel" ;;
+esac
+
+entry_release() {
+    awk -v wanted="$1" '
+        $1 == "LABEL" { label = $2 }
+        label == wanted && $1 == "LINUX" {
+            split($2, path, "/")
+            if (path[1] == ".." && path[2] == "sheng" && path[4] == "Image")
+                print path[3]
+            exit
+        }
+    ' "$config"
+}
+
+current=
+previous=
+default=current
+if [[ -f $config ]]; then
+    current=$(entry_release current)
+    previous=$(entry_release previous)
+    default=$(awk '$1 == "DEFAULT" { print $2; exit }' "$config")
+    [[ $current =~ $release_pattern ]] || die "Invalid current extlinux entry"
+    [[ $default == current || ( $default == previous && -n $previous ) ]] ||
+        die "Invalid extlinux default"
+fi
+
+check_release() {
+    local version=$1 file
+    [[ $version =~ $release_pattern ]] || die "Invalid kernel release: $version"
+    for file in Image sheng.dtb initramfs.img; do
+        [[ -s $boot/sheng/$version/$file ]] || die "Missing $file for $version"
+    done
+    [[ -f $modules/$version/modules.dep ]] || die "Missing module dependencies for $version"
+}
+
+if [[ $action == confirm ]]; then
+    [[ $(uname -r) == "$current" && $default == current ]] ||
+        die "Boot the current default entry before confirming it"
+    check_release "$current"
+    install -d "$state"
+    printf '%s\n' "$current" > "$state/.confirmed"
+    mv -fT "$state/.confirmed" "$state/confirmed"
+    exit
+fi
+
+release=$current
+case "$action" in
+    install)
+        read -r release < "$payload/release"
+        [[ $release =~ $release_pattern ]] || die "Invalid package release: $release"
+        if [[ $current != "$release" ]]; then
+            confirmed=
+            if [[ -r $state/confirmed ]]; then read -r confirmed < "$state/confirmed"; fi
+            if [[ -z $previous || ( $default == current && $current == "$confirmed" ) ]]; then
+                previous=$current
+            fi
+            if [[ $previous == "$release" ]]; then previous=; fi
+            default=current
+        fi
+        ;;
+    rollback)
+        [[ -n $previous ]] || die "No previous kernel entry"
+        default=previous
+        ;;
+    retry) default=current ;;
+esac
+if [[ -n $previous ]]; then check_release "$previous"; fi
+
+install -d "$boot/sheng" "$boot/extlinux" "$modules"
+work=$(mktemp -d "$boot/.sheng-kernel.XXXXXX")
+module_stage=
+trap 'rm -rf -- "$work"; if [[ -n $module_stage ]]; then rm -rf -- "$module_stage"; fi' EXIT
+
+if [[ $action == install && ! -d $boot/sheng/$release ]]; then
+    # Keep deployed module trees independent of the Portage package lifecycle.
+    if [[ ! -d $modules/$release ]]; then
+        module_stage=$(mktemp -d "$modules/.sheng-kernel.XXXXXX")
+        cp -a "$payload/$release/." "$module_stage/"
+        chmod 755 "$module_stage"
+        mv -T "$module_stage" "$modules/$release"
+        module_stage=
+    fi
+    depmod "$release"
+
+    mkdir "$work/kernel"
+    firmware=/usr/lib/firmware/updates
+    dracut --force --no-hostonly --no-hostonly-cmdline --kver "$release" \
+        --install "$firmware/nanosic/MCU_Upgrade.bin $firmware/qcom/a740_sqe.fw $firmware/qcom/sm8550/sheng/adsp.mbn $firmware/qcom/sm8550/sheng/adsp_dtb.mbn $firmware/qcom/sm8550/sheng/cdsp.mbn $firmware/qcom/sm8550/sheng/cdsp_dtb.mbn" \
+        "$work/kernel/initramfs.img"
+    test -s "$work/kernel/initramfs.img"
+    install -m644 "$payload/Image" "$payload/sheng.dtb" "$work/kernel/"
+    mv -T "$work/kernel" "$boot/sheng/$release"
+fi
+check_release "$release"
+
+boot_entry() {
+    local label=$1 version=$2
+    cat <<ENTRY
+LABEL $label
+  LINUX ../sheng/$version/Image
+  FDT ../sheng/$version/sheng.dtb
+  INITRD ../sheng/$version/initramfs.img
+  APPEND root=PARTLABEL=$partlabel rootfstype=ext4 rw rootwait console=tty0 video=DSI-1:3048x2032@120
+ENTRY
+}
+
+{
+    printf 'DEFAULT %s\nPROMPT 0\nTIMEOUT 1\n' "$default"
+    boot_entry current "$release"
+    if [[ -n $previous ]]; then boot_entry previous "$previous"; fi
+} > "$work/extlinux.conf"
+{
+    if [[ $default == previous ]]; then
+        printf 'bootmenu_0=Gentoo Linux %s (previous)=setenv pxe_label_override; run bootlinux\n' "$previous"
+        printf 'bootmenu_1=Gentoo Linux %s=setenv pxe_label_override current; run bootlinux\n' "$release"
+    else
+        printf 'bootmenu_0=Gentoo Linux %s=setenv pxe_label_override; run bootlinux\n' "$release"
+        if [[ -n $previous ]]; then
+            printf 'bootmenu_1=Gentoo Linux %s (previous)=setenv pxe_label_override previous; run bootlinux\n' "$previous"
+        fi
+    fi
+    if [[ -n $previous ]]; then
+        printf 'bootmenu_2=Reboot to fastboot=run rebootfastboot\n'
+    else
+        printf 'bootmenu_1=Reboot to fastboot=run rebootfastboot\n'
+    fi
+} > "$work/sheng-bootmenu.env"
+
+# Publish the complete boot files before changing the default entry.
+chmod 644 "$work/extlinux.conf" "$work/sheng-bootmenu.env"
+sync -f "$modules" "$boot"
+mv -fT "$work/extlinux.conf" "$config"
+mv -fT "$work/sheng-bootmenu.env" "$boot/sheng-bootmenu.env"
+sync -f "$boot"

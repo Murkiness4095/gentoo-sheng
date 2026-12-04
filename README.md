@@ -4,7 +4,7 @@
 
 小米平板 6S Pro（`sheng`）的 Gentoo ARM64 glibc + OpenRC 移植。使用 Portage 管理软件，优先安装兼容的官方二进制包，按 USE flags 和版本需要回退到源码构建。
 
-提供单系统 `userdata` 与 Android / Gentoo 双系统 `linux` 两种构建布局。当前正在验证首轮 TTY 镜像，尚无通过实机验收的 Gentoo 镜像。桌面、板级服务和设备内核的 Portage 更新集成仍在开发。
+提供单系统 `userdata` 与 Android / Gentoo 双系统 `linux` 两种构建布局。当前正在验证首轮 TTY 镜像，尚无通过实机验收的 Gentoo 镜像。桌面和板级服务仍在开发。设备内核和固件已接入 Portage，更新流程待实机验证。
 
 | 你要做什么 | 从这里开始 |
 | --- | --- |
