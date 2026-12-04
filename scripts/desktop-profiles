@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project=$(cd "$(dirname "$0")/.." && pwd)
+case ${1:-} in ''|--graphical) ;; *) exit 1 ;; esac
+for file in "$project"/profiles/*/profile.sh; do
+    directory=${file%/*}
+    name=${directory##*/}
+    [[ $name =~ ^[a-z][a-z0-9-]*$ && $name != check && $name != binhost ]] || continue
+    if [[ ${1:-} == --graphical && $name == tty ]]; then continue; fi
+    printf '%s\n' "$name"
+done

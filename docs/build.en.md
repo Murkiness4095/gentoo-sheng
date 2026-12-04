@@ -16,7 +16,9 @@ Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contain
 
 Pushes to main and pull requests resolve all profiles automatically before the image build. Enable **Check dependencies for all profiles without building images** when dispatching the dual-boot workflow to resolve TTY, KDE, GNOME, Niri and Umbriel on one ARM64 stage3 and Portage snapshot. Each full image also resolves its selected desktop before compiling packages.
 
-Use **Build all four desktops independently** to run the four dual-boot desktop builds with fail-fast disabled. If you select both options, the dependency-only check takes precedence.
+Use **Build all registered desktops independently** to run the registered dual-boot desktop builds with fail-fast disabled. If you select both options, the dependency-only check takes precedence.
+
+Register a desktop in `profiles/<name>/profile.sh` by defining `desktop_packages` and, when needed, `setup_desktop` and a sibling `package.use`. CI discovers these directories automatically. Use the directory name as the manual workflow profile.
 
 ## Build method
 

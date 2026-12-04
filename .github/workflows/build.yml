@@ -94,6 +94,7 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
       PARTLABEL: ${{ inputs.partlabel }}
+      SHENG_PROFILE: ${{ inputs.profile }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -147,8 +148,8 @@ jobs:
           if [[ -s local-binhost/arm64-openrc/Packages ]]; then
             export SHENG_LOCAL_BINHOST="$PWD/local-binhost/arm64-openrc"
           fi
-          sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST \
-            scripts/build-image "$PWD/dist" "$PARTLABEL" "${{ inputs.profile }}"
+          sudo --preserve-env=SHENG_USERNAME,SHENG_IMAGE_PASSWORD,SHENG_DOWNLOAD_CACHE,SHENG_PORTAGE_CACHE,SHENG_LOCAL_BINHOST,SHENG_PROFILE \
+            scripts/build-image "$PWD/dist" "$PARTLABEL" "$SHENG_PROFILE"
       - name: Write checksums
         working-directory: dist
         run: sha256sum -- *.img > SHA256SUMS

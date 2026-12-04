@@ -12,5 +12,6 @@ getuto
 gpg --homedir "$keyring" --batch --import "$key"
 printf '%s:6:\n' "$fingerprint" |
     gpg --homedir "$keyring" --batch --import-ownertrust
+gpg --homedir "$keyring" --batch --check-trustdb
 chmod a+r "$keyring"/{pubring.kbx,trustdb.gpg}
 install -Dm644 "$project/config/binrepos.conf" /etc/portage/binrepos.conf/sheng.conf

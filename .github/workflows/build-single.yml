@@ -3,9 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        type: choice
-        description: Desktop profile
-        options: [tty, kde, gnome, niri, umbriel]
+        type: string
+        description: Profile directory under profiles (for example tty or niri)
         default: tty
       username:
         type: string

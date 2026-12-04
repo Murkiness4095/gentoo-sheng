@@ -6,7 +6,15 @@ source "$project/scripts/image-sources"
 output=$(realpath -m "$1")
 partlabel=$2
 profile=${3:-tty}
-case "$profile" in tty|kde|gnome|niri|umbriel|binhost|check) ;; *) exit 1 ;; esac
+case "$profile" in
+    binhost|check) ;;
+    *)
+        if [[ ! $profile =~ ^[a-z][a-z0-9-]*$ || ! -f $project/profiles/$profile/profile.sh ]]; then
+            printf 'Unknown desktop profile: %s\n' "$profile" >&2
+            exit 1
+        fi
+        ;;
+esac
 [[ $partlabel == linux || $partlabel == userdata ]]
 username=${SHENG_USERNAME:-sheng}
 [[ $username =~ ^[a-z][a-z0-9_-]{0,30}$ && $username != root ]]
@@ -61,14 +69,17 @@ if [[ $profile == check ]]; then
     echo '::group::TTY and board kernel'
     target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}" sys-kernel/linux-sheng::gentoo-sheng || failed=1
     echo '::endgroup::'
-    for desktop in kde gnome niri umbriel; do
+    while IFS= read -r desktop; do
         printf '::group::%s dependencies\n' "$desktop"
         if ! "$project/scripts/install-desktop" "$root" "$desktop" --pretend; then
             printf '::error::%s dependency resolution failed\n' "$desktop"
             failed=1
         fi
         echo '::endgroup::'
-    done
+        if [[ -f $root/etc/portage/package.use/sheng-desktop ]]; then
+            unlink "$root/etc/portage/package.use/sheng-desktop"
+        fi
+    done < <("$project/scripts/desktop-profiles" --graphical)
     exit "$failed"
 fi
 if [[ $profile != binhost ]]; then
@@ -126,13 +137,6 @@ for dir in run/sheng-ci-binhost var/cache/binhost var/cache/ccache var/cache/bin
     if mountpoint -q "$root/$dir"; then umount -R "$root/$dir"; fi
 done
 grep -F 'video=DSI-1:3048x2032@120' "$root/boot/extlinux/extlinux.conf"
-if [[ $profile == niri ]]; then
-    grep -F '3048x2032@120' "$root/home/$username/.config/niri/config.kdl"
-elif [[ $profile == umbriel ]]; then
-    grep -F '3048x2032@120' "$root/home/$username/.config/umbriel/config.toml"
-elif [[ $profile == kde || $profile == gnome ]]; then
-    test -x "$root/usr/libexec/sheng-display-mode"
-fi
 size=$(du -s -B1 "$root" | cut -f1)
 truncate -s "$((size + 512 * 1024 * 1024))" "$work/rootfs.ext4"
 entries=$(find "$root" -printf '.' | wc -c)

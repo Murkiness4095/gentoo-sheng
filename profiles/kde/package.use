@@ -1,0 +1,22 @@
+dev-qt/qtbase cups libproxy opengl vulkan wayland
+dev-qt/qttools opengl
+dev-qt/qtmultimedia qml
+dev-qt/qt5compat qml
+dev-qt/qtquick3d vulkan
+dev-libs/qcoro dbus
+kde-frameworks/kconfig dbus qml
+kde-frameworks/kcoreaddons dbus
+kde-frameworks/kguiaddons wayland
+kde-frameworks/kidletime wayland
+kde-frameworks/kimageformats avif
+kde-frameworks/kwindowsystem X wayland
+kde-frameworks/prison qml
+kde-frameworks/sonnet qml
+kde-plasma/kwin lock
+media-libs/mesa wayland
+net-misc/networkmanager elogind
+sys-apps/dbus X elogind
+sys-auth/polkit elogind
+sys-fs/udisks elogind
+x11-base/xwayland libei
+x11-libs/libxkbcommon X

@@ -21,7 +21,7 @@ media-libs/freetype
 media-libs/harfbuzz
 media-libs/libjxl
 media-libs/libwebp
-media-libs/mesa[egl,gles2]
+media-libs/mesa[opengl,wayland]
 x11-libs/cairo
 x11-libs/libxkbcommon
 x11-libs/pango

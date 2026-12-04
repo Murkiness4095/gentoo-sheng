@@ -12,12 +12,11 @@ on:
         default: false
       test_all_desktops:
         type: boolean
-        description: Build all four desktops independently
+        description: Build all registered desktops independently
         default: false
       profile:
-        type: choice
-        description: Desktop profile
-        options: [tty, kde, gnome, niri, umbriel]
+        type: string
+        description: Profile directory under profiles (for example tty or niri)
         default: tty
       username:
         type: string
@@ -40,12 +39,25 @@ jobs:
       password: sheng
       check_dependencies: true
 
+  desktop-profiles:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_all_desktops && !inputs.check_dependencies }}
+    runs-on: ubuntu-24.04
+    outputs:
+      profiles: ${{ steps.list.outputs.profiles }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          profiles=$(scripts/desktop-profiles --graphical | jq -Rsc 'split("\n") | map(select(length > 0))')
+          printf 'profiles=%s\n' "$profiles" >> "$GITHUB_OUTPUT"
+
   desktop-matrix:
+    needs: desktop-profiles
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_all_desktops && !inputs.check_dependencies }}
     strategy:
       fail-fast: false
       matrix:
-        profile: [kde, gnome, niri, umbriel]
+        profile: ${{ fromJSON(needs.desktop-profiles.outputs.profiles) }}
     uses: ./.github/workflows/build.yml
     with:
       profile: ${{ matrix.profile }}

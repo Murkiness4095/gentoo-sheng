@@ -16,7 +16,9 @@
 
 推送到 main 或打开 PR 时，会先自动检查五种配置的依赖，通过后才构建镜像。手动运行双系统工作流时，可启用 **Check dependencies for all profiles without building images**。它在同一 ARM64 stage3 和 Portage 快照中检查 TTY、KDE、GNOME、Niri、Umbriel，汇总依赖失败后退出。完整镜像也会在编译前检查所选桌面的依赖。
 
-想验证实际编译时，可启用 **Build all four desktops independently**。它在双系统布局并行构建四个桌面，一个失败后其余任务继续运行。只检查依赖和完整矩阵同时启用时，优先执行依赖检查。
+想验证实际编译时，可启用 **Build all registered desktops independently**。它在双系统布局并行构建已注册的桌面，一个失败后其余任务继续运行。只检查依赖和完整矩阵同时启用时，优先执行依赖检查。
+
+新增桌面时，在 `profiles/<名称>/profile.sh` 声明 `desktop_packages`，如有需要自定义 `setup_desktop` 并添加该目录下的 `package.use`。CI 自动发现这些配置。手动构建时在 profile 字段输入目录名，无需再维护工作流选项列表。
 
 ## 构建方式
 

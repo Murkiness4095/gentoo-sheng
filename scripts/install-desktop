@@ -4,23 +4,15 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 root=$1
 profile=$2
 target() { chroot "$root" "$@"; }
-desktop_packages=()
-case "$profile" in
-    kde)
-        desktop_packages=(kde-plasma/plasma-meta gui-apps/sddm kde-apps/dolphin kde-apps/konsole gui-libs/display-manager-init)
-        ;;
-    gnome)
-        desktop_packages=(gnome-base/gnome gnome-base/gdm gui-libs/display-manager-init)
-        ;;
-    niri|umbriel)
-        desktop_packages=(gui-libs/greetd gui-apps/fuzzel x11-terms/kitty gui-apps/noctalia gui-apps/noctalia-greeter gui-apps/luciole dev-python/pygobject)
-        if [[ $profile == niri ]]; then
-            desktop_packages+=(gui-wm/niri gui-apps/xwayland-satellite)
-        else
-            desktop_packages+=(gui-wm/umbriel x11-base/xwayland gui-apps/wlr-randr)
-        fi
-        ;;
-esac
+if [[ ! $profile =~ ^[a-z][a-z0-9-]*$ || ! -f $project/profiles/$profile/profile.sh ]]; then
+    printf 'Unknown desktop profile: %s\n' "$profile" >&2
+    exit 1
+fi
+profile_dir=$project/profiles/$profile
+if [[ -f $profile_dir/package.use ]]; then
+    install -Dm644 "$profile_dir/package.use" "$root/etc/portage/package.use/sheng-desktop"
+fi
+source "$profile_dir/profile.sh"
 if (( ${#desktop_packages[@]} )); then
     target emerge --getbinpkg --noreplace "${@:3}" \
         dev-python/dbus-python sys-auth/elogind sys-power/upower sys-power/power-profiles-daemon \
@@ -42,42 +34,6 @@ install -Dm755 "$project/hardware/sheng-desktop-hardware" "$root/usr/libexec/she
 install -Dm644 "$project/profiles/common/sheng-session-bus.desktop" "$root/etc/xdg/autostart/sheng-session-bus.desktop"
 target rc-update add dbus default
 target rc-update add elogind boot
-case "$profile" in
-    kde)
-        install -Dm644 "$project/profiles/kde/kwinrc" "$skel/kwinrc"
-        printf 'DISPLAYMANAGER="sddm"\n' > "$root/etc/conf.d/display-manager"
-        target rc-update add display-manager default
-        ;;
-    gnome)
-        install -Dm644 "$project/profiles/common/fcitx5-autostart.desktop" "$root/etc/xdg/autostart/fcitx5.desktop"
-        printf 'DISPLAYMANAGER="gdm"\n' > "$root/etc/conf.d/display-manager"
-        target rc-update add display-manager default
-        ;;
-    niri|umbriel)
-        install -Dm755 "$project/hardware/sheng-rotate" "$root/usr/bin/sheng-rotate"
-        config=config.kdl
-        if [[ $profile == umbriel ]]; then config=config.toml; fi
-        install -Dm644 "$project/profiles/$profile/$config" "$skel/$profile/$config"
-        target getent passwd _greeter >/dev/null || target useradd -r -d /var/lib/noctalia-greeter -s /sbin/nologin _greeter
-        target install -d -o _greeter -g _greeter -m750 /var/lib/noctalia-greeter
-        install -d "$root/etc/greetd" "$root/usr/share/wayland-sessions"
-        cat > "$root/usr/share/wayland-sessions/sheng-$profile.desktop" <<SESSION
-[Desktop Entry]
-Name=$profile (Gentoo Sheng)
-Exec=dbus-run-session -- $profile --session
-Type=Application
-DesktopNames=$profile
-SESSION
-        if [[ $profile == umbriel ]]; then
-            sed -i 's/umbriel --session/umbriel/' "$root/usr/share/wayland-sessions/sheng-umbriel.desktop"
-        fi
-        cat > "$root/etc/greetd/config.toml" <<GREETD
-[terminal]
-vt = 7
-[default_session]
-command = "/usr/bin/noctalia-greeter-session -- --session sheng-$profile"
-user = "_greeter"
-GREETD
-        target rc-update add greetd default
-        ;;
-esac
+if declare -F setup_desktop >/dev/null; then
+    setup_desktop
+fi
