@@ -39,14 +39,14 @@ if [[ -n ${SHENG_PORTAGE_CACHE:-} ]]; then
 fi
 cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
-printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
+printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j%s"\n' "$(nproc)" >> "$root/etc/portage/make.conf"
 target emerge-webrsync
 "$project/scripts/install-overlay" "$root"
 base_packages=(sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch www-client/firefox app-i18n/fcitx app-i18n/fcitx-rime app-i18n/fcitx-configtool media-fonts/noto media-fonts/noto-cjk dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils)
 target emerge --pretend --getbinpkg --noreplace "${base_packages[@]}"
 target emerge --getbinpkg --noreplace dev-util/ccache
 printf '\nFEATURES="${FEATURES} ccache"\nCCACHE_DIR="/var/cache/ccache"\n' >> "$root/etc/portage/make.conf"
-target emerge --getbinpkg --noreplace "${base_packages[@]}"
+target emerge --getbinpkg --noreplace --jobs=2 "${base_packages[@]}"
 cp -a "$payload/usr" "$root/"
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 mkdir -p "$root/usr/lib/modules"
