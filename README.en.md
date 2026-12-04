@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · English
 
-Gentoo ARM64 glibc with OpenRC and U-Boot for the Xiaomi Pad 6S Pro (`sheng`). Portage prefers compatible official binary packages and builds from source when the requested version or USE flags require it.
+Gentoo ARM64 glibc with OpenRC and U-Boot for the Xiaomi Pad 6S Pro (`sheng`). Portage prefers signed board kernels from the Sheng repository and compatible official Gentoo binaries, with source builds as a fallback. [Sheng ARM64 OpenRC package index](https://murkiness4095.github.io/gentoo-sheng/arm64-openrc/Packages)
 
 Build layouts cover a Gentoo-only installation on `userdata` and Android / Gentoo dual boot on `linux`. The initial TTY build is under validation. No Gentoo image has passed device acceptance yet. Desktop integration and board services are still in development. Portage-managed kernel and firmware updates await testing on the tablet.
 

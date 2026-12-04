@@ -32,7 +32,9 @@ An ARM64 GitHub runner builds the board kernel natively. The root filesystem sta
 | Root filesystem builder | [build-image](../scripts/build-image) |
 | Actions workflow | [build.yml](../.github/workflows/build.yml) |
 
-The image workflow uploads image artifacts. The [dual-boot main-branch workflow](../.github/workflows/build-dual.yml) builds and signs the ARM64 kernel package before assembling the image. After the image succeeds, it publishes the package and index to GitHub Pages and verifies the live index.
+The [dual-boot main-branch workflow](../.github/workflows/build-dual.yml) builds and signs the ARM64 kernel package before assembling the image. The TTY image uses that package from a temporary CI binhost. Once the image succeeds, the workflow publishes the package and Portage index to GitHub Pages and checks that the public index matches the workflow artifact. [Live Sheng ARM64 OpenRC index](https://murkiness4095.github.io/gentoo-sheng/arm64-openrc/Packages)
+
+The published repository contains the Sheng board kernel, DTB and modules. The firmware ebuild fetches the upstream archive separately. See [Rolling updates](updates.en.md) for the commands to enable the signed binhost on an existing image.
 
 Main-branch pushes and PRs build the dual-boot image. Single boot has its own manual entry point. Both share kernel and compiler caches and produce separate complete image bundles.
 

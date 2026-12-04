@@ -32,7 +32,9 @@ GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 O
 | 根文件系统构建 | [build-image](../scripts/build-image) |
 | Actions 工作流 | [build.yml](../.github/workflows/build.yml) |
 
-镜像工作流上传镜像产物。[双系统主分支工作流](../.github/workflows/build-dual.yml) 先构建签名的 ARM64 内核包，再用它生成镜像。镜像成功后，将 Portage 索引和软件包发布到 GitHub Pages 并核对线上索引。
+[双系统主分支工作流](../.github/workflows/build-dual.yml) 先构建并签名 ARM64 内核二进制包。TTY 镜像从 CI 临时二进制源安装同一个包。镜像构建成功后，工作流将软件包和索引发布到 GitHub Pages，并核对线上索引与 CI 产物一致。[线上 Sheng ARM64 OpenRC 索引](https://murkiness4095.github.io/gentoo-sheng/arm64-openrc/Packages)
+
+项目二进制源目前提供板级内核、DTB 和模块。固件由独立 ebuild 从上游下载。已有镜像启用签名二进制源的命令见[滚动更新](updates.md)。
 
 主分支 push 和 PR 自动检查双系统镜像。单系统通过手动入口构建。两个入口共享相同的内核与编译缓存，按目标分区分别输出完整镜像包。
 
