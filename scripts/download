@@ -1,0 +1,7 @@
+download() {
+    local url=$1 file=$2 hash=$3
+    curl -fL --retry 3 -o "$file" "$url"
+    local checksum=sha256sum
+    if [[ ${#hash} == 128 ]]; then checksum=sha512sum; fi
+    printf '%s  %s\n' "$hash" "$file" | "$checksum" -c -
+}

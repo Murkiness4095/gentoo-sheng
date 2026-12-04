@@ -1,0 +1,68 @@
+name: Build Gentoo Sheng
+on:
+  workflow_dispatch:
+    inputs:
+      layout:
+        type: choice
+        description: Installation layout
+        options: [dual, single]
+        default: dual
+      username:
+        type: string
+        description: Login account
+        default: sheng
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: gentoo-${{ github.ref }}-${{ inputs.layout || 'dual' }}
+  cancel-in-progress: false
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    env:
+      PARTLABEL: ${{ inputs.layout == 'single' && 'userdata' || 'linux' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler ccache zstd android-sdk-libsparse-utils e2fsprogs
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ccache
+            kernel-payload
+          key: gentoo-kernel-${{ runner.arch }}-${{ hashFiles('scripts/kernel-sources', 'scripts/build-kernel') }}
+      - name: Build board kernel
+        run: |
+          if [ ! -s kernel-payload/usr/lib/sheng-kernel/release ]; then
+            mkdir -p kernel-payload
+            scripts/build-kernel "$PWD/kernel-payload"
+          fi
+      - uses: cachix/install-nix-action@v31
+      - name: Obtain Sheng U-Boot
+        run: |
+          case "$PARTLABEL" in
+            linux) package=u-boot-dual ;;
+            userdata) package=u-boot ;;
+          esac
+          nix build "github:Murkiness4095/nixos-sheng/2be57fe7da35b0b98963cc5da233ad6765d5c134#$package"
+          mkdir -p dist
+          cp result/boot.img "dist/uboot-$PARTLABEL.img"
+      - name: Build OpenRC root filesystem
+        env:
+          SHENG_USERNAME: ${{ inputs.username || 'sheng' }}
+        run: sudo --preserve-env=SHENG_USERNAME scripts/build-image "$PWD/kernel-payload" "$PWD/dist" "$PARTLABEL"
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum *.img > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gentoo-sheng-${{ env.PARTLABEL }}-openrc-tty
+          path: dist/
+          compression-level: 1
+          if-no-files-found: error
