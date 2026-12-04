@@ -18,6 +18,6 @@ Debian-sheng provides the board integration reference. This table reflects the c
 | Fast charging | MiPPS authentication, udev triggers and OpenRC service integrated; device testing pending | Negotiation and desktop notifications |
 | Fingerprint | fprintd and FPC backend pending | Enrollment and verification |
 | Desktop | TTY only at present | Desktop packages, greeter, Chinese fonts and input |
-| USB maintenance | Serial service pending | Host connection after normal boot |
+| USB maintenance | USB Ethernet with key-based SSH for Niri and Umbriel | Connect to the host after normal boot |
 
 Reports should include the Actions run, layout, kernel version and logs. Results from other ports help comparison; Gentoo services still need independent validation.

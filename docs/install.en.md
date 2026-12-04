@@ -46,7 +46,15 @@ To return to Android, enter fastboot, run `fastboot set_active a` and reboot.
 
 The default account and password are sheng. Change the password with passwd. Check `uname -r`, `findmnt /` and `df -h /` for the running kernel, root partition and filesystem expansion. Configure networking with `nmtui`, using `sudo nmtui` when elevated privileges are needed.
 
-OpenRC's local service runs root expansion at startup and records success in `/var/lib/gentoo-sheng/root-grown`. TTY display, keyboard input and networking need device testing. USB maintenance serial is pending, so retain a working recovery environment for tests.
+OpenRC's local service runs root expansion at startup and records success in `/var/lib/gentoo-sheng/root-grown`. TTY display, keyboard input and networking need device testing.
+
+## USB SSH
+
+Niri and Umbriel images start a USB Ethernet interface and a dedicated SSH service at boot. On the tablet, add the computer's SSH public key to the login user's `~/.ssh/authorized_keys`. Set the directory and file permissions to `700` and `600`, respectively. Images ship without authorized public keys.
+
+Connect a USB data cable and assign `172.31.253.2/30` to the computer's new USB Ethernet interface. Leave its gateway unset. The tablet uses `172.31.253.1`. Run `ssh sheng@172.31.253.1` with the default account, or substitute the account chosen when building the image. The service listens only on the USB address and accepts public-key authentication for the image login user.
+
+On first connection, compare the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_sheng_usb_ed25519_key.pub` on the tablet.
 
 ## Reboot to Fastboot or Recovery
 

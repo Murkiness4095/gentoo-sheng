@@ -48,7 +48,15 @@ fastboot reboot
 
 默认账号密码均为 sheng。登录后运行 passwd 改密。检查 `uname -r`、`findmnt /` 和 `df -h /`，核对根分区与自动扩容结果。使用 `nmtui` 配置网络，需要提权时运行 `sudo nmtui`。
 
-扩容由 OpenRC local 服务在启动时执行，成功后写入 `/var/lib/gentoo-sheng/root-grown`。TTY 显示、触摸键盘输入和网络均需实机验证。当前镜像尚未集成 USB 维护串口，测试前应保留可用的恢复环境。
+扩容由 OpenRC local 服务在启动时执行，成功后写入 `/var/lib/gentoo-sheng/root-grown`。TTY 显示、触摸键盘输入和网络均需实机验证。
+
+## USB SSH
+
+Niri 和 Umbriel 镜像开机会启动 USB 网卡和专用 SSH 服务。首次使用时，在平板上把电脑的 SSH 公钥加入登录用户的 `~/.ssh/authorized_keys`。确保目录和文件分别为 `700` 和 `600` 权限。镜像不预装授权公钥。
+
+用数据线连接电脑，把电脑端新出现的 USB 网卡设为 `172.31.253.2/30`，网关留空。平板端地址为 `172.31.253.1`，默认账号是 `sheng`。运行 `ssh sheng@172.31.253.1`。服务只监听 USB 地址，仅接受镜像登录用户的公钥认证。
+
+首次连接时，可在平板上运行 `ssh-keygen -lf /etc/ssh/ssh_host_sheng_usb_ed25519_key.pub` 并核对指纹。
 
 ## 重启到 Fastboot 或 Recovery
 

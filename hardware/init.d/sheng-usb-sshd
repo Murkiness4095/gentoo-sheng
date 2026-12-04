@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+description="SSH bound to the Sheng USB maintenance link"
+command="/usr/sbin/sshd"
+command_args="-D -f /etc/ssh/sshd_config.sheng-usb"
+command_background="yes"
+pidfile="/run/sheng-usb-sshd.pid"
+host_key=/etc/ssh/ssh_host_sheng_usb_ed25519_key
+
+depend() {
+    need sheng-usb
+}
+
+start_pre() {
+    if [ ! -s "$host_key" ]; then
+        /usr/bin/ssh-keygen -q -t ed25519 -N '' -f "$host_key" || return 1
+    fi
+    "$command" -t -f /etc/ssh/sshd_config.sheng-usb
+}

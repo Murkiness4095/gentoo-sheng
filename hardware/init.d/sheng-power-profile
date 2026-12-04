@@ -1,0 +1,9 @@
+#!/sbin/openrc-run
+description="Apply power profiles to Sheng CPU governors"
+supervisor=supervise-daemon
+command="/usr/libexec/sheng-power-profile"
+respawn_delay=3
+
+depend() {
+    need power-profiles-daemon
+}
