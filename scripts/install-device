@@ -62,7 +62,7 @@ package sheng-sensors 1.0.2_1 'Sheng FastRPC and Qualcomm sensor registry' glibc
 unpack libssc https://raw.githubusercontent.com/Murkiness4095/Guix-sheng/e692c345d8c7deb7e13612e6deda04fcb68f6f2c/packages/firmware/libssc-033e2a3.tar.gz \
     80eb911009fccea52ab0ea0dcc78572a00757abd840e8dc81e9b72cd230526b8
 patch -d "$root/build/libssc" -p1 < "$project/hardware/patches/wait-for-qmi-service.patch"
-in_source libssc meson setup build --prefix=/usr --libdir=lib --buildtype=release
+in_source libssc meson setup build --prefix=/usr --libdir=lib64 --buildtype=release
 in_source libssc meson compile -C build
 in_source libssc meson install -C build --no-rebuild --destdir /build/libssc/pkg
 rm -rf "$root/build/libssc/pkg/usr/libexec/installed-tests" \
