@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-qtee device authentication"
+command="/usr/libexec/sheng-qtee"
+command_background=true
+pidfile="/run/sheng-qtee.pid"
+output_log="/var/log/sheng-qtee.log"
+error_log="/var/log/sheng-qtee.log"
+depend() {
+    need localmount
+    after udev
+}

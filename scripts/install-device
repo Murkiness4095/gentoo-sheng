@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$(cd "$(dirname "$0")/.." && pwd)
+source "$project/scripts/download"
+root=$1
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+download https://codeload.github.com/ianchb/xiaomi-mipps-auth/tar.gz/9176efbdf276b874fc0a97912a914449a88155fb "$work/mipps.tar.gz" 07db28a526b87eb64adaddac0230ab1449dc3753fbc3266e3d6769d4dbd683bc
+mkdir "$work/mipps"
+tar -xf "$work/mipps.tar.gz" --strip-components=1 -C "$work/mipps"
+for patch in skip-unsupported-before-role-swap shepherd-trigger; do
+    patch -d "$work/mipps" -p1 < "$project/hardware/patches/$patch.patch"
+done
+install -Dm755 "$work/mipps/xiaomi-mipps-auth" "$root/usr/libexec/xiaomi-mipps-auth"
+install -Dm755 "$project/hardware/sheng-mipps-monitor" "$root/usr/libexec/sheng-mipps-monitor"
+install -Dm755 "$project/hardware/init.d/sheng-mipps" "$root/etc/init.d/sheng-mipps"
+install -Dm644 "$project/hardware/udev/90-sheng-mipps.rules" "$root/usr/lib/udev/rules.d/90-sheng-mipps.rules"
+ucm=$root/usr/share/alsa/ucm2
+install -Dm644 "$project/hardware/ucm/HiFi.conf" "$ucm/Xiaomi/sheng/HiFi.conf"
+install -Dm644 "$project/hardware/ucm/Xiaomi-Pad6SPro.conf" "$ucm/Xiaomi/sheng/Xiaomi-Pad6SPro.conf"
+mkdir -p "$ucm/conf.d/sm8550"
+ln -sfn ../../Xiaomi/sheng/Xiaomi-Pad6SPro.conf "$ucm/conf.d/sm8550/Xiaomi-Pad6SPro.conf"
+ln -sfn Xiaomi-Pad6SPro.conf "$ucm/conf.d/sm8550/xiaomi-XiaomiPad6SPro12.4.conf"
+chroot "$root" rc-update add sheng-mipps default
+
+download https://codeload.github.com/ianchb/xiaomi-sheng-fingerprint/tar.gz/76e7301163b0e708f609c9864b3e5833e9f57402 "$work/fingerprint.tar.gz" 8bd34b74f7543cef648593e303a477638bd8315f5c9fc7dc90c684e646ae9278
+mkdir "$work/fingerprint"
+tar -xf "$work/fingerprint.tar.gz" --strip-components=1 -C "$work/fingerprint"
+(cd "$work/fingerprint" && sha256sum -c prebuilt/aarch64/SHA256SUMS)
+prebuilt=$work/fingerprint/prebuilt/aarch64
+install -Dm755 "$prebuilt/qteesupplicant" "$root/usr/libexec/qteesupplicant"
+install -Dm755 "$prebuilt/sfs_config" "$root/usr/libexec/fpc-sfs-config"
+install -d "$root/usr/lib/qtee-listeners"
+for listener in "$prebuilt"/qtee-listeners/*.so.1.0.0; do
+    filename=${listener##*/}
+    install -m644 "$listener" "$root/usr/lib/qtee-listeners/"
+    ln -sfn "$filename" "$root/usr/lib/qtee-listeners/${filename%.0.0}"
+done
+download https://codeload.github.com/ianchb/sheng_devauth/tar.gz/bac03b5bcfefa1467ebad490edd910a6cef8a207 "$work/devauth.tar.gz" bc48c5263c607ddf798cbc21a2aecde8e72bbbab3843aa662e99668d8722bfb4
+mkdir -p "$root/tmp/sheng-devauth"
+tar -xf "$work/devauth.tar.gz" --strip-components=1 -C "$root/tmp/sheng-devauth"
+sed -i 's@/usr/lib/firmware/qcom/sm8550/sheng@/usr/lib/firmware/updates/qcom/sm8550/sheng@g' "$root/tmp/sheng-devauth/main.c"
+sed -i '/syslog(LOG_DEBUG, "UID=/d; /syslog(LOG_DEBUG,.*[Tt]oken/d' "$root/tmp/sheng-devauth/main.c"
+chroot "$root" make -C /tmp/sheng-devauth -j4
+install -Dm755 "$root/tmp/sheng-devauth/xiaomi_devauth" "$root/usr/bin/xiaomi_devauth"
+rm -rf "$root/tmp/sheng-devauth"
+for service in sheng-qtee sheng-devauth; do
+    install -Dm755 "$project/hardware/$service" "$root/usr/libexec/$service"
+    install -Dm755 "$project/hardware/init.d/$service" "$root/etc/init.d/$service"
+    chroot "$root" rc-update add "$service" default
+done

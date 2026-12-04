@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="Sheng Xiaomi MiPPS charging authentication"
+command="/usr/libexec/sheng-mipps-monitor"
+command_background=true
+pidfile="/run/sheng-mipps.pid"
+output_log="/var/log/sheng-mipps.log"
+error_log="/var/log/sheng-mipps.log"
+depend() {
+    need localmount
+    after udev
+}

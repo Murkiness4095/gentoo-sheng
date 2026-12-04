@@ -32,7 +32,7 @@ cp -L /etc/resolv.conf "$root/etc/resolv.conf"
 target() { chroot "$root" "$@"; }
 printf '\nFEATURES="getbinpkg buildpkg"\nMAKEOPTS="-j4"\n' >> "$root/etc/portage/make.conf"
 target emerge-webrsync
-target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch
+target emerge --getbinpkg --noreplace sys-kernel/dracut sys-fs/e2fsprogs sys-apps/util-linux net-misc/networkmanager app-admin/sudo app-misc/fastfetch dev-lang/python dev-util/glib-utils media-libs/alsa-ucm-conf media-sound/alsa-utils
 cp -a "$payload/usr" "$root/"
 release=$(cat "$root/usr/lib/sheng-kernel/release")
 mkdir -p "$root/usr/lib/modules"
@@ -68,6 +68,7 @@ target passwd -l root
 install -d -m755 "$root/etc/sudoers.d"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/sheng"
 chmod 440 "$root/etc/sudoers.d/sheng"
+"$project/scripts/install-device" "$root"
 target rc-update add NetworkManager default
 install -Dm755 "$project/scripts/sheng-grow-root" "$root/usr/libexec/sheng-grow-root"
 printf '#!/bin/sh\n/usr/libexec/sheng-grow-root\n' > "$root/etc/local.d/sheng.start"

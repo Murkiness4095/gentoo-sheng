@@ -1,0 +1,11 @@
+#!/sbin/openrc-run
+description="sheng-devauth device authentication"
+command="/usr/libexec/sheng-devauth"
+command_background=true
+pidfile="/run/sheng-devauth.pid"
+output_log="/var/log/sheng-devauth.log"
+error_log="/var/log/sheng-devauth.log"
+depend() {
+    need localmount sheng-qtee
+    after udev
+}
