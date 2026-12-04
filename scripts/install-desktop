@@ -32,7 +32,7 @@ case "$profile" in
         target rc-update add display-manager default
         ;;
     niri|umbriel)
-        target emerge --getbinpkg --noreplace gui-libs/greetd gui-apps/wofi x11-terms/kitty gui-apps/noctalia gui-apps/noctalia-greeter gui-apps/luciole dev-python/dbus-python dev-python/pygobject
+        target emerge --getbinpkg --noreplace gui-libs/greetd gui-apps/fuzzel x11-terms/kitty gui-apps/noctalia gui-apps/noctalia-greeter gui-apps/luciole dev-python/dbus-python dev-python/pygobject
         install -Dm755 "$project/hardware/sheng-rotate" "$root/usr/bin/sheng-rotate"
         config=config.kdl
         if [[ $profile == niri ]]; then

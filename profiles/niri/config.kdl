@@ -7,7 +7,7 @@ spawn-at-startup "sheng-rotate" "niri"
 
 binds {
     Mod+Space { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
-    Mod+D hotkey-overlay-title="Run an Application: wofi" { spawn "wofi" "--show" "drun"; }
+    Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
     Mod+E { spawn "luciole"; }
     Mod+S { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+Shift+Comma { spawn "noctalia" "msg" "settings-toggle"; }
