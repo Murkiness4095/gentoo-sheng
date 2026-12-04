@@ -16,6 +16,8 @@ Download `gentoo-sheng-<partition>-openrc-tty` from a successful run. It contain
 
 Pushes to main and pull requests resolve all profiles automatically before the image build. Enable **Check dependencies for all profiles without building images** when dispatching the dual-boot workflow to resolve TTY, KDE, GNOME, Niri and Umbriel on one ARM64 stage3 and Portage snapshot. Each full image also resolves its selected desktop before compiling packages.
 
+Use **Build all four desktops independently** to run the four dual-boot desktop builds with fail-fast disabled. If you select both options, the dependency-only check takes precedence.
+
 ## Build method
 
 An ARM64 GitHub runner builds the board kernel natively. The root filesystem starts from a pinned OpenRC stage3. Portage prefers compatible binary packages and compiles from source when needed. Image creation, checks and upload all run in CI.

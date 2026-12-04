@@ -10,6 +10,10 @@ on:
         type: boolean
         description: Check dependencies for all profiles without building images
         default: false
+      test_all_desktops:
+        type: boolean
+        description: Build all four desktops independently
+        default: false
       profile:
         type: choice
         description: Desktop profile
@@ -36,9 +40,22 @@ jobs:
       password: sheng
       check_dependencies: true
 
+  desktop-matrix:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_all_desktops && !inputs.check_dependencies }}
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [kde, gnome, niri, umbriel]
+    uses: ./.github/workflows/build.yml
+    with:
+      profile: ${{ matrix.profile }}
+      partlabel: linux
+      username: ${{ inputs.username || 'sheng' }}
+      password: ${{ inputs.password || 'sheng' }}
+
   build:
     needs: preflight
-    if: ${{ !cancelled() && !inputs.check_dependencies && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
+    if: ${{ !cancelled() && !inputs.check_dependencies && !inputs.test_all_desktops && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     uses: ./.github/workflows/build.yml
     with:
       profile: ${{ inputs.profile || 'tty' }}

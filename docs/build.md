@@ -16,6 +16,8 @@
 
 推送到 main 或打开 PR 时，会先自动检查五种配置的依赖，通过后才构建镜像。手动运行双系统工作流时，可启用 **Check dependencies for all profiles without building images**。它在同一 ARM64 stage3 和 Portage 快照中检查 TTY、KDE、GNOME、Niri、Umbriel，汇总依赖失败后退出。完整镜像也会在编译前检查所选桌面的依赖。
 
+想验证实际编译时，可启用 **Build all four desktops independently**。它在双系统布局并行构建四个桌面，一个失败后其余任务继续运行。只检查依赖和完整矩阵同时启用时，优先执行依赖检查。
+
 ## 构建方式
 
 GitHub ARM64 runner 原生构建板级内核。Gentoo 根文件系统从固定 OpenRC stage3 展开，通过 Portage 优先使用兼容二进制包，未命中时源码构建。根镜像生成、检查和压缩上传均在 CI 执行。
