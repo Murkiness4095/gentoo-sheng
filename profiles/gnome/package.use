@@ -11,11 +11,14 @@ gnome-base/gnome-shell elogind networkmanager -systemd
 gnome-base/gvfs udisks
 gui-libs/gtk wayland
 media-libs/clutter X egl gtk wayland
+media-libs/clutter-gst X
 media-libs/clutter-gtk X gtk wayland
+media-libs/cogl X gles2 wayland
 media-libs/gst-plugins-base X egl gles2 opengl theora wayland
 media-libs/harfbuzz icu
 media-libs/libcanberra pulseaudio
 media-libs/libglvnd X
+media-libs/libmediaart gtk -qt6
 media-libs/mesa X wayland
 media-plugins/gst-plugins-gtk X egl gles2 opengl wayland
 net-fs/samba client
